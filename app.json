@@ -147,6 +147,7 @@
       "expo-font",
       "./plugins/withoutPushEntitlement",
       "./plugins/withNativeDebugSymbols",
+      "./plugins/withR8Optimization",
       "expo-notifications",
       "react-native-appsflyer",
       [
