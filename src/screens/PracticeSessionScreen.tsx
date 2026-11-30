@@ -119,7 +119,7 @@ export function PracticeSessionScreen({ navigation, route }: Props) {
   const explainNow = useCallback(async () => {
     if (chosen === null) return;
     if (!subscribed && explanationsUsedToday >= FREE_EXPLANATIONS_PER_DAY) {
-      openPaywall();
+      openPaywall('explain_limit');
       return;
     }
     const id = ++requestId.current;

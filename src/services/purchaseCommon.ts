@@ -39,3 +39,13 @@ export function perMonthLabel(plan: PlanOption): string | null {
   const formatted = formatMoney(plan.price / 12, plan.currencyCode);
   return formatted ? `${formatted} / month` : null;
 }
+
+export type PaywallSource = 'onboarding' | 'explain_limit' | 'today_topic' | 'today_plan' | 'settings' | 'demo';
+
+export type PaywallOutcome = 'viewed' | 'checkout_cancelled' | 'checkout_failed' | 'purchased';
+
+export interface FunnelAttributes {
+  onboarding_step?: string;
+  paywall_source?: PaywallSource;
+  paywall_outcome?: PaywallOutcome;
+}

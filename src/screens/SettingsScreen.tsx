@@ -145,7 +145,7 @@ export function SettingsScreen() {
           {subscribed ? (
             <Button label="Manage subscription" variant="secondary" onPress={presentCustomerCenter} />
           ) : (
-            <Button testID="settings-upgrade" label="See Pro plans" onPress={openPaywall} />
+            <Button testID="settings-upgrade" label="See Pro plans" onPress={() => openPaywall('settings')} />
           )}
           <Button label="Restore purchases" variant="ghost" onPress={restore} loading={purchasing} />
           {message ? (

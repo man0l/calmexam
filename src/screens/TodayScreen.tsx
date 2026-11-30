@@ -52,7 +52,7 @@ export function TodayScreen() {
       caption: locked ? 'Unlock with Pro' : acc === null ? 'New topic' : `${Math.round(acc * 100)}% correct`,
       state,
       onPress: () =>
-        locked ? openPaywall() : navigation.navigate('Session', { kind: 'topic', topicId: t.id, seed: randomSeed() }),
+        locked ? openPaywall('today_topic') : navigation.navigate('Session', { kind: 'topic', topicId: t.id, seed: randomSeed() }),
     };
   });
 
@@ -125,7 +125,7 @@ export function TodayScreen() {
       <StonePath stones={stones} finish={{ title: 'Exam day', caption: formatLong(profile.examDate) }} />
       {!subscribed ? (
         <View style={styles.unlock}>
-          <Button label="Unlock the full plan" variant="secondary" onPress={openPaywall} />
+          <Button label="Unlock the full plan" variant="secondary" onPress={() => openPaywall('today_plan')} />
         </View>
       ) : null}
       <Card style={styles.week}>

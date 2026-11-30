@@ -56,7 +56,7 @@ function Root({ demo }: { demo: DemoConfig | null }) {
   const markReady = useCallback(() => setScreenReady(true), []);
 
   useEffect(() => {
-    if (demo?.id === 'paywall') openPaywall();
+    if (demo?.id === 'paywall') openPaywall('demo');
   }, [demo, openPaywall]);
 
   const onboarded = profileReady && profile.onboarded;
@@ -84,8 +84,8 @@ function Root({ demo }: { demo: DemoConfig | null }) {
             placementIndex={id === 'placement' ? 1 : undefined}
             onComplete={() => {
               if (subscribed) return;
-              if (demo) openPaywall();
-              else void askTracking().finally(openPaywall);
+              if (demo) openPaywall('demo');
+              else void askTracking().finally(() => openPaywall('onboarding'));
             }}
           />
         )}

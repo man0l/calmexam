@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ExamId } from '../../engine';
 import { datePresets } from '../../services/dates';
 import { randomSeed } from '../../services/practice';
+import { setFunnelAttributes } from '../../services/purchases';
 import { useProfile } from '../../store/ProfileContext';
 import type { OtherExam } from '../../types';
 import { DateStep } from './DateStep';
@@ -32,6 +33,10 @@ export function OnboardingFlow({ initialStep = 'welcome', seed: fixedSeed, place
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
   }, []);
+  const tracked = fixedSeed === undefined;
+  useEffect(() => {
+    if (tracked) void setFunnelAttributes({ onboarding_step: step });
+  }, [step, tracked]);
 
   const index = ONBOARDING_STEPS.indexOf(step);
   const progress = index / (ONBOARDING_STEPS.length - 1);
@@ -107,6 +112,7 @@ export function OnboardingFlow({ initialStep = 'welcome', seed: fixedSeed, place
           onBack={() => go('placement')}
           onNext={() => {
             update({ onboarded: true });
+            if (tracked) void setFunnelAttributes({ onboarding_step: 'completed' });
             onComplete();
           }}
         />
