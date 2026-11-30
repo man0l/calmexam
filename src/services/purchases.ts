@@ -2,7 +2,7 @@
 import { Platform } from 'react-native';
 import type { CustomerInfo, PurchasesOffering, PurchasesPackage, PurchasesStoreProduct } from 'react-native-purchases';
 import type { PlanId, PlanOption } from '../types';
-import { DEFAULT_PLANS, ENTITLEMENT_ID, PACKAGE_TYPE, periodDays, type PurchaseResult } from './purchaseCommon';
+import { DEFAULT_PLANS, ENTITLEMENT_ID, PACKAGE_TYPE, periodDays, type FunnelAttributes, type PurchaseResult } from './purchaseCommon';
 
 export { ENTITLEMENT_ID };
 export type { PurchaseResult };
@@ -220,5 +220,24 @@ export async function presentCustomerCenter(): Promise<void> {
     await RevenueCatUI.presentCustomerCenter();
   } catch (e) {
     console.warn('[purchases] Customer Center failed', e);
+  }
+}
+
+export async function trackPaywallImpression(): Promise<void> {
+  if (stubBilling || !(await configurePurchases())) return;
+  try {
+    if (!offering) await fetchPlans();
+    await getPurchases().trackCustomPaywallImpression({ offering });
+  } catch (e) {
+    console.warn('[purchases] paywall impression failed', e);
+  }
+}
+
+export async function setFunnelAttributes(attrs: FunnelAttributes): Promise<void> {
+  if (stubBilling || !(await configurePurchases())) return;
+  try {
+    await getPurchases().setAttributes({ ...attrs });
+  } catch (e) {
+    console.warn('[purchases] set attributes failed', e);
   }
 }
