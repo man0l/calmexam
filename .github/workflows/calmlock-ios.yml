@@ -19,6 +19,7 @@ on:
 jobs:
   testflight-release:
     runs-on: macos-26
+    timeout-minutes: 90
     env:
       APP_VARIANT: calmlock
       BUNDLE_ID: com.balkanbit.calmlock
