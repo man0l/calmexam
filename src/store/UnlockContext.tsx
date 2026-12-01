@@ -12,6 +12,7 @@ export interface UnlockState {
   blockedApps: string[];
   audience: Audience | null;
   dailyHours: number | null;
+  goalScore: number | null;
   studyPlan: StudyPlanChoice;
   day: string;
   unlocksToday: number;
@@ -30,6 +31,7 @@ export const EMPTY_UNLOCK: UnlockState = {
   blockedApps: [],
   audience: null,
   dailyHours: null,
+  goalScore: null,
   studyPlan: 'offer',
   day: '',
   unlocksToday: 0,
@@ -42,7 +44,7 @@ export const EMPTY_UNLOCK: UnlockState = {
   unlockedApp: null,
 };
 
-type Settings = Pick<UnlockState, 'questionsPerUnlock' | 'unlockMinutes' | 'blockedApps' | 'audience' | 'dailyHours' | 'studyPlan'>;
+type Settings = Pick<UnlockState, 'questionsPerUnlock' | 'unlockMinutes' | 'blockedApps' | 'audience' | 'dailyHours' | 'goalScore' | 'studyPlan'>;
 
 interface UnlockValue {
   ready: boolean;

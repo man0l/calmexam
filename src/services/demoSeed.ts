@@ -68,6 +68,7 @@ function demoUnlock(onboarding: boolean, studyPlan: UnlockState['studyPlan'] = '
     blockedApps: onboarding ? ['Instagram', 'TikTok'] : ['Instagram', 'TikTok', 'YouTube'],
     audience: 'me',
     dailyHours: 5,
+    goalScore: 800,
     studyPlan,
     day: today,
     unlocksToday: onboarding ? 0 : 4,

@@ -35,7 +35,7 @@ What we deliberately skipped: account creation, age/gender questions, fear proje
 
 ## Screens built (web demo ids, CalmLock build)
 
-Onboarding: `lock-welcome`, `lock-who`, `lock-hours`, `lock-mirror`, `lock-how`, `lock-try`, `lock-permission`, `lock-apps`, `lock-rules`.
+Onboarding: `lock-welcome`, `lock-who`, `lock-hours`, `lock-goal`, `lock-mirror`, `lock-how`, `lock-try`, `lock-permission`, `lock-apps`, `lock-rules`.
 App: `today` (Lock Home), `unlock`, `unlock-wrong`, `unlock-result`, `emergency`.
 
 Build and capture: `APP_VARIANT=calmlock npx expo export --platform web --clear`, then `SCREENS=lock-welcome,... node scripts/screenshots.mjs`.

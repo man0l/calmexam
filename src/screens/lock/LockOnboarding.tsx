@@ -14,7 +14,7 @@ import { AppGrid, NightRules } from './ui/Controls';
 import { NightButton, NightCard, NightHeading, NightOption, NightShell, NightTop } from './ui/Night';
 import { UnlockChallenge } from './UnlockChallenge';
 
-export const LOCK_STEPS = ['welcome', 'who', 'hours', 'mirror', 'how', 'try', 'permission', 'apps', 'rules'] as const;
+export const LOCK_STEPS = ['welcome', 'who', 'hours', 'goal', 'mirror', 'how', 'try', 'permission', 'apps', 'rules'] as const;
 export type LockStep = (typeof LOCK_STEPS)[number];
 
 const HOURS: { label: string; value: number | null; bar: number }[] = [
@@ -25,7 +25,16 @@ const HOURS: { label: string; value: number | null; bar: number }[] = [
   { label: 'Not sure', value: null, bar: 0 },
 ];
 
+const GOALS: { score: number; label: string }[] = [
+  { score: 800, label: 'A perfect score' },
+  { score: 750, label: 'Almost perfect' },
+  { score: 700, label: 'A top score' },
+  { score: 650, label: 'A strong score' },
+  { score: 600, label: 'A solid step up' },
+];
+
 const GUESS_HOURS = 4;
+const MAX_SCORE = 800;
 const SAT_MATH_QUESTIONS = 44;
 const UNLOCKS_PER_DAY = 6;
 const CHART_WIDTH = 320;
@@ -123,6 +132,31 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
                 selected={state.dailyHours === h.value && state.dailyHours !== null}
                 onPress={() => {
                   update({ dailyHours: h.value });
+                  go('goal');
+                }}
+              />
+            ))}
+          </View>
+        </NightShell>
+      );
+    case 'goal':
+      return (
+        <NightShell header={top}>
+          <NightHeading
+            title={teen ? 'What SAT Math score are they aiming for?' : 'What SAT Math score are you aiming for?'}
+            subtitle={`SAT Math is scored from 200 to ${MAX_SCORE}. Aim high, you can change it later.`}
+          />
+          <View style={styles.options}>
+            {GOALS.map((g) => (
+              <NightOption
+                key={g.score}
+                testID={`goal-${g.score}`}
+                title={String(g.score)}
+                caption={g.label}
+                leading={<ScoreBar score={g.score} />}
+                selected={state.goalScore === g.score}
+                onPress={() => {
+                  update({ goalScore: g.score });
                   go('mirror');
                 }}
               />
@@ -132,33 +166,34 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
       );
     case 'mirror': {
       const hours = state.dailyHours ?? GUESS_HOURS;
+      const goal = state.goalScore ?? MAX_SCORE;
       const perMonth = UNLOCKS_PER_DAY * 30;
       return (
         <NightShell header={top} footer={next('Show me how', () => go('how'))}>
           <View style={styles.mirror}>
             <Txt variant="captionStrong" align="center" style={{ color: colors.mint }}>
-              {`${Math.round(hours * 7)} HOURS A WEEK COULD BECOME`}
+              {teen ? 'THEIR SAT MATH GOAL' : 'YOUR SAT MATH GOAL'}
             </Txt>
             <Txt align="center" style={[nightType.hero, { color: colors.mint }]}>
-              {String(perMonth)}
+              {String(goal)}
             </Txt>
             <Txt variant="h2" align="center" style={{ color: night.white }}>
-              SAT Math questions a month
+              {goal === MAX_SCORE ? 'A perfect SAT Math score' : `out of ${MAX_SCORE} on SAT Math`}
             </Txt>
             <Txt variant="body" align="center" style={{ color: night.muted }}>
-              {`From ${UNLOCKS_PER_DAY} unlocks a day. That’s ${Math.floor(perMonth / SAT_MATH_QUESTIONS)} full SAT Math sections, without one extra study session.`}
+              {`${Math.round(hours * 7)} hours a week of scrolling becomes ${perMonth} real SAT Math questions a month. That’s ${Math.floor(perMonth / SAT_MATH_QUESTIONS)} full Math sections of practice on the way to ${goal}.`}
             </Txt>
           </View>
           <NightCard style={styles.chartCard}>
             <View onLayout={(e) => setChartWidth(Math.max(200, e.nativeEvent.layout.width))}>
-              <PracticeChart width={chartWidth} questions={perMonth} />
+              <PracticeChart width={chartWidth} goal={goal} />
             </View>
           </NightCard>
-          {state.dailyHours === null ? (
-            <Txt variant="caption" align="center" style={{ color: night.faint }}>
-              {`We used ${GUESS_HOURS} hours a day, a common guess.`}
-            </Txt>
-          ) : null}
+          <Txt variant="caption" align="center" style={{ color: night.faint }}>
+            {state.dailyHours === null
+              ? `We used ${GUESS_HOURS} hours a day, a common guess. The score is your goal, not a promise.`
+              : 'The score is your goal, not a promise. CalmLock makes sure the practice happens.'}
+          </Txt>
         </NightShell>
       );
     }
@@ -288,6 +323,10 @@ function HoursBar({ fill }: { fill: number }) {
       {fill > 0 ? <View style={[styles.hoursFill, { height: `${fill * 100}%` }]} /> : <Txt variant="label" style={{ color: night.faint }}>?</Txt>}
     </View>
   );
+}
+
+function ScoreBar({ score }: { score: number }) {
+  return <HoursBar fill={(score - 200) / (MAX_SCORE - 200)} />;
 }
 
 function HowStep({ n, title, text, children, last }: { n: number; title: string; text: string; children: ReactNode; last?: boolean }) {

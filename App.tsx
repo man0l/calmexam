@@ -49,6 +49,7 @@ const DEMO_LOCK_STEPS: Partial<Record<DemoId, LockStep>> = {
   'lock-welcome': 'welcome',
   'lock-who': 'who',
   'lock-hours': 'hours',
+  'lock-goal': 'goal',
   'lock-mirror': 'mirror',
   'lock-how': 'how',
   'lock-try': 'try',

@@ -7,6 +7,7 @@ export const ONBOARDING_DEMO_IDS = [
   'lock-welcome',
   'lock-who',
   'lock-hours',
+  'lock-goal',
   'lock-mirror',
   'lock-how',
   'lock-try',

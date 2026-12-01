@@ -67,10 +67,10 @@ export function ShieldMock({ app, minutes }: { app: string; minutes: number }) {
 
 interface ChartProps {
   width: number;
-  questions: number;
+  goal: number;
 }
 
-export function PracticeChart({ width, questions }: ChartProps) {
+export function PracticeChart({ width, goal }: ChartProps) {
   const h = 210;
   const padX = 8;
   const top = 52;
@@ -97,7 +97,7 @@ export function PracticeChart({ width, questions }: ChartProps) {
       <Circle cx={padX + w} cy={top} r={7} fill={night.glow} />
       <Circle cx={padX + w} cy={top} r={13} fill={night.glow} opacity={0.2} />
       <SvgText x={padX + w - 14} y={top - 12} fill={night.white} fontSize={nightType.chartStrong.fontSize} fontFamily={fonts.semibold} textAnchor="end">
-        {`${questions} questions`}
+        {`${goal} goal`}
       </SvgText>
       <Circle cx={padX + 6} cy={10} r={5} fill={night.glow} />
       <SvgText x={padX + 16} y={14} fill={night.muted} fontSize={nightType.chart.fontSize} fontFamily={fonts.medium}>
@@ -111,7 +111,7 @@ export function PracticeChart({ width, questions }: ChartProps) {
         Today
       </SvgText>
       <SvgText x={padX + w} y={h - 6} fill={night.faint} fontSize={nightType.chart.fontSize} fontFamily={fonts.regular} textAnchor="end">
-        In 30 days
+        Test day
       </SvgText>
     </Svg>
   );
