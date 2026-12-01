@@ -5,6 +5,8 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  push:
+    branches: [feat/calmlock-screentime]
   workflow_dispatch:
     inputs:
       upload:
