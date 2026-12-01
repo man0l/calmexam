@@ -60,7 +60,7 @@ function demoProgress(): ProgressState {
   };
 }
 
-function demoUnlock(onboarding: boolean): UnlockState {
+function demoUnlock(onboarding: boolean, studyPlan: UnlockState['studyPlan'] = 'offer'): UnlockState {
   const today = todayKey();
   return {
     questionsPerUnlock: 1,
@@ -68,6 +68,7 @@ function demoUnlock(onboarding: boolean): UnlockState {
     blockedApps: onboarding ? ['Instagram', 'TikTok'] : ['Instagram', 'TikTok', 'YouTube'],
     audience: 'me',
     dailyHours: 5,
+    studyPlan,
     day: today,
     unlocksToday: onboarding ? 0 : 4,
     emergencyToday: 0,
@@ -90,7 +91,7 @@ export async function applyDemo(): Promise<DemoConfig | null> {
   } else {
     await saveJson(STORAGE_KEYS.profile, demoProfile(true));
     await saveJson(STORAGE_KEYS.progress, demoProgress());
-    await saveJson(STORAGE_KEYS.unlock, demoUnlock(false));
+    await saveJson(STORAGE_KEYS.unlock, demoUnlock(false, config.id === 'lock-plan' ? 'on' : 'offer'));
     if (isLock && config.id !== 'paywall' && config.id !== 'lock-paused') await saveJson(STORAGE_KEYS.entitlement, { pro: true });
   }
   return config;

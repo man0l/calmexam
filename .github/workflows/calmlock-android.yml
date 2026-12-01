@@ -1,0 +1,124 @@
+name: CalmLock Android
+
+concurrency:
+  group: calmlock-android-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      APP_VARIANT: calmlock
+      ANDROID_PACKAGE_NAME: com.balkanbit.calmlock
+      EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL || 'https://calmexam.manol-trendafilov.workers.dev/api' }}
+      EXPO_PUBLIC_REVENUECAT_KEY: ${{ secrets.CALMLOCK_REVENUECAT_KEY }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.CALMLOCK_ANDROID_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.CALMLOCK_ANDROID_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.CALMLOCK_ANDROID_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.CALMLOCK_ANDROID_KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
+      HAS_PLAY_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set short SHA
+        run: echo "SHA_SHORT=$(git rev-parse --short HEAD)" >> $GITHUB_ENV
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - run: npm ci
+
+      - run: npx tsc --noEmit
+      - run: npx expo lint
+      - run: npm run verify:engine
+
+      - name: Check variant config
+        run: |
+          npx expo config --type public --json > expo-config.json
+          node -e "const c=require('./expo-config.json'); if (c.name!=='CalmLock'||c.android.package!==process.env.ANDROID_PACKAGE_NAME) { console.error('Wrong variant config', c.name, c.android.package); process.exit(1) } console.log(c.name, c.version, c.android.package)"
+
+      - name: Compute next Android version code
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          ANDROID_FALLBACK_VERSION_CODE: ${{ github.run_number }}
+        run: echo "ANDROID_VERSION_CODE=$(node scripts/next-android-version-code.mjs)" >> "$GITHUB_ENV"
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Configure release signing
+        run: bash scripts/configure-android-signing.sh
+
+      - name: Set version code
+        run: bash scripts/set-android-version-code.sh
+
+      - name: Raise Gradle heap
+        run: |
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError/' android/gradle.properties
+          grep -q '^org.gradle.jvmargs=' android/gradle.properties || echo 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g' >> android/gradle.properties
+          printf '\nandroid.lint.checkReleaseBuilds=false\n' >> android/gradle.properties
+
+      - name: Build release AAB + APK
+        run: ./gradlew bundleRelease assembleRelease --no-daemon -x lintVitalRelease
+        working-directory: android
+
+      - name: Stage release artifacts
+        run: |
+          cp android/app/build/outputs/bundle/release/app-release.aab calmlock-${{ env.SHA_SHORT }}.aab
+          cp android/app/build/outputs/apk/release/app-release.apk calmlock-${{ env.SHA_SHORT }}.apk
+          cp android/app/build/outputs/mapping/release/mapping.txt calmlock-mapping-${{ env.SHA_SHORT }}.txt
+
+      - name: Upload Play Store artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: calmlock-play-${{ env.SHA_SHORT }}
+          path: |
+            calmlock-${{ env.SHA_SHORT }}.aab
+            calmlock-${{ env.SHA_SHORT }}.apk
+            calmlock-mapping-${{ env.SHA_SHORT }}.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "calmlock-android-${{ github.run_number }}" \
+            "calmlock-${{ env.SHA_SHORT }}.aab" \
+            "calmlock-${{ env.SHA_SHORT }}.apk" \
+            "calmlock-mapping-${{ env.SHA_SHORT }}.txt" \
+            --title "CalmLock Android ${{ env.SHA_SHORT }} (v${{ env.ANDROID_VERSION_CODE }})" \
+            --notes "CalmLock Play bundle (versionCode ${{ env.ANDROID_VERSION_CODE }}) + installable APK + ProGuard mapping." \
+            --latest=false
+
+      - name: Submit to Play Store internal track
+        if: env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.balkanbit.calmlock
+          releaseFiles: calmlock-${{ env.SHA_SHORT }}.aab
+          tracks: internal
+          mappingFile: calmlock-mapping-${{ env.SHA_SHORT }}.txt

@@ -28,6 +28,7 @@ export const APP_DEMO_IDS = [
   'unlock-result',
   'emergency',
   'lock-paused',
+  'lock-plan',
 ] as const;
 
 export type DemoId = (typeof ONBOARDING_DEMO_IDS)[number] | (typeof APP_DEMO_IDS)[number];

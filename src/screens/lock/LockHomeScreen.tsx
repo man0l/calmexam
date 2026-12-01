@@ -2,8 +2,10 @@ import { useNavigation } from '@react-navigation/native';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '../../components/Icon';
 import { Txt } from '../../components/Txt';
-import { formatLong, todayKey } from '../../services/dates';
+import { daysUntil, formatLong, formatShort, todayKey } from '../../services/dates';
 import { randomSeed } from '../../services/practice';
+import { useProfile } from '../../store/ProfileContext';
+import { useProgress } from '../../store/ProgressContext';
 import { useSubscription } from '../../store/SubscriptionContext';
 import { useUnlock } from '../../store/UnlockContext';
 import { colors, night, nightType, radii, spacing } from '../../theme';
@@ -20,7 +22,7 @@ function minutesLeft(until: number | null): number {
 export function LockHomeScreen() {
   const navigation = useNavigation();
   const { subscribed, openPaywall } = useSubscription();
-  const { state, unlocksToday, questionsToday, minutesToday, isUnlocked, relock } = useUnlock();
+  const { state, unlocksToday, questionsToday, minutesToday, isUnlocked, relock, update } = useUnlock();
   const apps = state.blockedApps;
   const first = apps[0] ?? 'Instagram';
   const open = state.unlockedApp ?? first;
@@ -100,6 +102,34 @@ export function LockHomeScreen() {
         <Stat value={state.totalQuestions} label="all-time" accent />
       </View>
 
+      {state.studyPlan === 'offer' ? (
+        <NightCard style={styles.card}>
+          <View style={styles.statusRow}>
+            <Icon name="spark" color="mint" size={20} />
+            <Txt variant="h3" style={[styles.flex, { color: night.white }]}>
+              Want a study plan too?
+            </Txt>
+          </View>
+          <Txt variant="small" style={{ color: night.muted }}>
+            Add your SAT date. You get a short daily session, and your unlock questions come from your weakest topics.
+          </Txt>
+          <View style={styles.planActions}>
+            <NightButton
+              testID="plan-accept"
+              variant="quiet"
+              label="Add my SAT date"
+              onPress={() => {
+                update({ studyPlan: 'on' });
+                navigation.navigate('EditPlan', { field: 'date' });
+              }}
+            />
+            <NightButton testID="plan-dismiss" variant="link" label="Not now" onPress={() => update({ studyPlan: 'dismissed' })} />
+          </View>
+        </NightCard>
+      ) : state.studyPlan === 'on' ? (
+        <StudyPlanCard />
+      ) : null}
+
       <NightCard style={styles.rule}>
         <Icon name="spark" color="mint" size={20} />
         <Txt variant="small" style={[styles.flex, { color: night.muted }]}>
@@ -113,6 +143,36 @@ export function LockHomeScreen() {
         </Txt>
       ) : null}
     </NightShell>
+  );
+}
+
+function StudyPlanCard() {
+  const navigation = useNavigation();
+  const { profile, plan } = useProfile();
+  const { todayCount } = useProgress();
+  const days = daysUntil(profile.examDate);
+  const left = Math.max(0, plan.problemsPerDay - todayCount);
+
+  return (
+    <NightCard style={styles.card}>
+      <View style={styles.cardHead}>
+        <Txt variant="h3" style={{ color: night.white }}>
+          {`SAT in ${days} ${days === 1 ? 'day' : 'days'}`}
+        </Txt>
+        <Txt variant="label" style={{ color: colors.mint }} onPress={() => navigation.navigate('EditPlan', { field: 'date' })}>
+          {formatShort(profile.examDate)}
+        </Txt>
+      </View>
+      <Txt variant="small" style={{ color: night.muted }}>
+        {left === 0 ? "Today's plan is done. Unlock questions still count." : `${left} problems left in today's plan, about ${profile.minutesPerDay} min.`}
+      </Txt>
+      <NightButton
+        testID="plan-session"
+        variant="quiet"
+        label={left === 0 ? 'Practise a bit more' : "Start today's session"}
+        onPress={() => navigation.navigate('Session', { kind: 'today', seed: randomSeed() })}
+      />
+    </NightCard>
   );
 }
 
@@ -155,6 +215,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: night.line,
   },
+  planActions: { gap: spacing.xs },
   rule: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
   note: { marginTop: spacing.md },
 });

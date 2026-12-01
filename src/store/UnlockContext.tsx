@@ -4,6 +4,7 @@ import { loadJson, saveJson, STORAGE_KEYS } from '../services/storage';
 import { EMERGENCY_PER_DAY, FREE_UNLOCK_MINUTES, type QuestionCount, type UnlockMinutes } from '../services/unlock';
 
 export type Audience = 'me' | 'teen';
+export type StudyPlanChoice = 'offer' | 'on' | 'dismissed';
 
 export interface UnlockState {
   questionsPerUnlock: QuestionCount;
@@ -11,6 +12,7 @@ export interface UnlockState {
   blockedApps: string[];
   audience: Audience | null;
   dailyHours: number | null;
+  studyPlan: StudyPlanChoice;
   day: string;
   unlocksToday: number;
   emergencyToday: number;
@@ -28,6 +30,7 @@ export const EMPTY_UNLOCK: UnlockState = {
   blockedApps: [],
   audience: null,
   dailyHours: null,
+  studyPlan: 'offer',
   day: '',
   unlocksToday: 0,
   emergencyToday: 0,
@@ -39,7 +42,7 @@ export const EMPTY_UNLOCK: UnlockState = {
   unlockedApp: null,
 };
 
-type Settings = Pick<UnlockState, 'questionsPerUnlock' | 'unlockMinutes' | 'blockedApps' | 'audience' | 'dailyHours'>;
+type Settings = Pick<UnlockState, 'questionsPerUnlock' | 'unlockMinutes' | 'blockedApps' | 'audience' | 'dailyHours' | 'studyPlan'>;
 
 interface UnlockValue {
   ready: boolean;

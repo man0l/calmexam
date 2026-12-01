@@ -10,8 +10,8 @@ const EXAM_PLANS: PlanOption[] = [
 ];
 
 const LOCK_PLANS: PlanOption[] = [
-  { id: 'annual', priceString: '$39.99', price: 39.99, currencyCode: 'USD' },
-  { id: 'monthly', priceString: '$5.99', price: 5.99, currencyCode: 'USD' },
+  { id: 'annual', priceString: '$59.99', price: 59.99, currencyCode: 'USD' },
+  { id: 'monthly', priceString: '$9.99', price: 9.99, currencyCode: 'USD' },
 ];
 
 export const DEFAULT_PLANS: PlanOption[] = isLock ? LOCK_PLANS : EXAM_PLANS;
