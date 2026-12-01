@@ -15,6 +15,7 @@ const LOCK_NIGHT = '#061E1C';
 const LOCK_WHITE = '#FFFFFF';
 const LOCK_MUTED = '#9CC9C0';
 const APPLE_TEAM = 'UTVHQM5W5U';
+const LOCK_IOS_TARGET = '16.4';
 const LOCK_GROUP = `group.${LOCK_ID}`;
 const LOCK_EXTENSIONS = ['DeviceActivityMonitor', 'ShieldAction', 'ShieldConfiguration'];
 const SCREEN_TIME_ENTITLEMENTS = {
@@ -103,6 +104,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...base.ios,
       bundleIdentifier: LOCK_ID,
       appleTeamId: APPLE_TEAM,
+      deploymentTarget: LOCK_IOS_TARGET,
       entitlements: { ...base.ios?.entitlements, ...SCREEN_TIME_ENTITLEMENTS },
     },
     android: {
