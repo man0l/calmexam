@@ -2,6 +2,7 @@ import { topicsFor } from '../engine';
 import { addDays, todayKey } from './dates';
 import { readDemoConfig, type DemoConfig } from './demo';
 import { removeKeys, saveJson, STORAGE_KEYS } from './storage';
+import { isLock } from './variant';
 import type { UnlockState } from '../store/UnlockContext';
 import type { Profile, ProgressState } from '../types';
 
@@ -90,6 +91,7 @@ export async function applyDemo(): Promise<DemoConfig | null> {
     await saveJson(STORAGE_KEYS.profile, demoProfile(true));
     await saveJson(STORAGE_KEYS.progress, demoProgress());
     await saveJson(STORAGE_KEYS.unlock, demoUnlock(false));
+    if (isLock && config.id !== 'paywall' && config.id !== 'lock-paused') await saveJson(STORAGE_KEYS.entitlement, { pro: true });
   }
   return config;
 }

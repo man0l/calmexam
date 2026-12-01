@@ -1,12 +1,20 @@
 import type { PlanId, PlanOption } from '../types';
+import { isLock } from './variant';
 
 export const ENTITLEMENT_ID = 'pro';
 export const TRIAL_DAYS = 7;
 
-export const DEFAULT_PLANS: PlanOption[] = [
+const EXAM_PLANS: PlanOption[] = [
   { id: 'annual', priceString: '$49.99', price: 49.99, currencyCode: 'USD' },
   { id: 'monthly', priceString: '$7.99', price: 7.99, currencyCode: 'USD' },
 ];
+
+const LOCK_PLANS: PlanOption[] = [
+  { id: 'annual', priceString: '$39.99', price: 39.99, currencyCode: 'USD' },
+  { id: 'monthly', priceString: '$5.99', price: 5.99, currencyCode: 'USD' },
+];
+
+export const DEFAULT_PLANS: PlanOption[] = isLock ? LOCK_PLANS : EXAM_PLANS;
 
 export const PACKAGE_TYPE: Record<PlanId, string> = {
   annual: 'ANNUAL',

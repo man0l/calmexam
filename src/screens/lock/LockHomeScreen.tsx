@@ -1,15 +1,17 @@
 import { useNavigation } from '@react-navigation/native';
-import { Platform, StyleSheet, View } from 'react-native';
-import { Button } from '../../components/Button';
-import { Card } from '../../components/Card';
-import { HeroCard } from '../../components/HeroCard';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '../../components/Icon';
-import { ScreenShell } from '../../components/ScreenShell';
 import { Txt } from '../../components/Txt';
 import { formatLong, todayKey } from '../../services/dates';
 import { randomSeed } from '../../services/practice';
+import { useSubscription } from '../../store/SubscriptionContext';
 import { useUnlock } from '../../store/UnlockContext';
-import { colors, radii, spacing } from '../../theme';
+import { colors, night, nightType, radii, spacing } from '../../theme';
+import { AppTile, LockedTile } from './ui/Art';
+import { NightButton, NightCard, NightShell } from './ui/Night';
+import { Stone } from './ui/Stone';
+
+const DAILY_GLOW_TARGET = 10;
 
 function minutesLeft(until: number | null): number {
   return until ? Math.max(1, Math.ceil((until - Date.now()) / 60000)) : 0;
@@ -17,103 +19,110 @@ function minutesLeft(until: number | null): number {
 
 export function LockHomeScreen() {
   const navigation = useNavigation();
+  const { subscribed, openPaywall } = useSubscription();
   const { state, unlocksToday, questionsToday, minutesToday, isUnlocked, relock } = useUnlock();
   const apps = state.blockedApps;
   const first = apps[0] ?? 'Instagram';
+  const open = state.unlockedApp ?? first;
 
   return (
-    <ScreenShell edges={['top']}>
+    <NightShell edges={['top']} glow="top">
       <View style={styles.head}>
-        <Txt variant="captionStrong" color="inkMuted">
+        <Txt variant="captionStrong" style={{ color: night.faint }}>
           {formatLong(todayKey()).toUpperCase()}
         </Txt>
-        <Txt variant="title">Today</Txt>
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('LockRules')} hitSlop={8} style={styles.round}>
+          <Icon name="settings" color="lagoonMuted" size={20} />
+        </Pressable>
       </View>
 
-      <HeroCard style={styles.hero}>
-        <View style={styles.heroTop}>
-          <View style={styles.lockBadge}>
-            <Icon name="lock" color="lagoon" size={22} />
+      <View style={styles.hero}>
+        <Stone size={210} glow={0.25 + Math.min(1, questionsToday / DAILY_GLOW_TARGET) * 0.75} locked={!isUnlocked && subscribed} />
+        <Txt align="center" style={[nightType.big, { color: night.white }]}>
+          {String(questionsToday)}
+        </Txt>
+        <Txt variant="body" align="center" style={{ color: night.muted }}>
+          {questionsToday === 1 ? 'SAT question instead of scrolling today' : 'SAT questions instead of scrolling today'}
+        </Txt>
+      </View>
+
+      {!subscribed ? (
+        <NightCard glow style={styles.card}>
+          <Txt variant="h3" style={{ color: night.white }}>
+            Locking is paused
+          </Txt>
+          <Txt variant="small" style={{ color: night.muted }}>
+            Start your free week to lock your apps. Practice stays free either way.
+          </Txt>
+          <NightButton testID="home-trial" label="Start my free week" onPress={openPaywall} />
+        </NightCard>
+      ) : isUnlocked ? (
+        <NightCard glow style={styles.card}>
+          <View style={styles.statusRow}>
+            <AppTile app={open} size={44} />
+            <View style={styles.flex}>
+              <Txt variant="h3" style={{ color: night.white }}>
+                {`${open} is open`}
+              </Txt>
+              <Txt variant="small" style={{ color: night.muted }}>
+                {`${minutesLeft(state.unlockedUntil)} min left, then it locks on its own`}
+              </Txt>
+            </View>
           </View>
-          <View style={styles.flex}>
-            <Txt variant="h2" color="onPrimary">
-              {isUnlocked
-                ? `${state.unlockedApp ?? first} is open for ${minutesLeft(state.unlockedUntil)} more min`
-                : apps.length === 1
-                  ? `${first} is locked`
-                  : `${apps.length || 'No'} apps are locked`}
+          <NightButton testID="relock" variant="quiet" label="Lock it now" onPress={relock} />
+        </NightCard>
+      ) : (
+        <NightCard style={styles.card}>
+          <View style={styles.cardHead}>
+            <Txt variant="h3" style={{ color: night.white }}>
+              {apps.length === 1 ? '1 app is resting' : `${apps.length} apps are resting`}
             </Txt>
-            <Txt variant="small" color="lagoonMuted">
-              {isUnlocked ? 'It locks again on its own.' : 'Open one and CalmLock asks for one SAT question first.'}
+            <Txt variant="label" style={{ color: colors.mint }} onPress={() => navigation.navigate('LockRules')}>
+              Edit
             </Txt>
           </View>
-        </View>
-        {apps.length ? (
-          <View style={styles.appRow}>
+          <View style={styles.tiles}>
             {apps.map((a) => (
-              <View key={a} style={styles.appPill}>
-                <Txt variant="caption" color="onPrimary">
-                  {a}
-                </Txt>
-              </View>
+              <LockedTile key={a} app={a} />
             ))}
           </View>
-        ) : null}
-        {isUnlocked ? (
-          <Button testID="relock" variant="light" label="Lock it now" onPress={relock} />
-        ) : (
-          <Button
+          <NightButton
             testID="try-unlock"
-            variant="light"
-            label="Try an unlock"
+            label={`Unlock ${first} · ${state.unlockMinutes} min`}
             onPress={() => navigation.navigate('Unlock', { app: first, seed: randomSeed() })}
           />
-        )}
-      </HeroCard>
+        </NightCard>
+      )}
 
       <View style={styles.stats}>
-        <Stat value={questionsToday} label="SAT questions instead of scrolling" />
-        <Stat value={unlocksToday} label={unlocksToday === 1 ? 'unlock today' : 'unlocks today'} />
-        <Stat value={minutesToday} label="minutes earned" />
+        <Stat value={unlocksToday} label={unlocksToday === 1 ? 'unlock' : 'unlocks'} />
+        <Stat value={minutesToday} label="min earned" />
+        <Stat value={state.totalQuestions} label="all-time" accent />
       </View>
 
-      <Card style={styles.card}>
-        <View style={styles.cardHead}>
-          <Txt variant="h3">Your unlock rule</Txt>
-          <Button label="Edit" variant="ghost" compact onPress={() => navigation.navigate('LockRules')} />
-        </View>
-        <Txt variant="body" color="inkMuted">
-          {`${state.questionsPerUnlock === 1 ? 'One question' : `${state.questionsPerUnlock} questions`} earns ${state.unlockMinutes} minutes, plus a bonus for answering on SAT pace.`}
+      <NightCard style={styles.rule}>
+        <Icon name="spark" color="mint" size={20} />
+        <Txt variant="small" style={[styles.flex, { color: night.muted }]}>
+          {`${state.questionsPerUnlock === 1 ? 'One question' : `${state.questionsPerUnlock} questions`} = ${state.unlockMinutes} minutes. Answer on SAT pace for up to 5 bonus minutes.`}
         </Txt>
-      </Card>
-
-      <Card variant="inset" style={styles.card}>
-        <Txt variant="captionStrong" color="inkMuted">
-          TOTAL SO FAR
-        </Txt>
-        <Txt variant="body">
-          {state.totalQuestions === 0
-            ? 'Your first unlock adds your first SAT question here.'
-            : `${state.totalQuestions} SAT questions answered across ${state.totalUnlocks} unlocks. They count toward your Progress tab too.`}
-        </Txt>
-      </Card>
+      </NightCard>
 
       {Platform.OS !== 'ios' ? (
-        <Txt variant="small" color="inkMuted" align="center" style={styles.note}>
-          App blocking runs on iPhone. Here you can practise the unlock questions.
+        <Txt variant="caption" align="center" style={[styles.note, { color: night.faint }]}>
+          App locking runs on iPhone. Here you can practise the unlock questions.
         </Txt>
       ) : null}
-    </ScreenShell>
+    </NightShell>
   );
 }
 
-function Stat({ value, label }: { value: number; label: string }) {
+function Stat({ value, label, accent }: { value: number; label: string; accent?: boolean }) {
   return (
     <View style={styles.stat}>
-      <Txt variant="h2" style={styles.num}>
+      <Txt variant="h2" style={{ color: accent ? colors.mint : night.white, fontVariant: ['tabular-nums'] }}>
         {String(value)}
       </Txt>
-      <Txt variant="caption" color="inkMuted">
+      <Txt variant="caption" style={{ color: night.faint }}>
         {label}
       </Txt>
     </View>
@@ -121,34 +130,31 @@ function Stat({ value, label }: { value: number; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, gap: spacing.xs },
-  head: { marginBottom: spacing.xl },
-  hero: { gap: spacing.lg, marginBottom: spacing.xl },
-  heroTop: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  lockBadge: {
-    width: 44,
-    height: 44,
+  flex: { flex: 1 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  round: {
+    width: 40,
+    height: 40,
     borderRadius: radii.chip,
-    backgroundColor: colors.mint,
+    backgroundColor: night.raised,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  appRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  appPill: { backgroundColor: colors.lagoonTrack, borderRadius: radii.chip, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl },
+  hero: { alignItems: 'center', marginTop: -spacing.md, marginBottom: spacing.xl },
+  card: { gap: spacing.lg, marginBottom: spacing.md },
+  cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
+  stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   stat: {
     flex: 1,
-    gap: 2,
-    padding: spacing.md,
+    alignItems: 'center',
+    paddingVertical: spacing.md,
     borderRadius: radii.option,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderBottomWidth: 3,
-    borderBottomColor: colors.edge,
-    backgroundColor: colors.surface,
+    backgroundColor: night.raised,
+    borderWidth: 1,
+    borderColor: night.line,
   },
-  num: { fontVariant: ['tabular-nums'] },
-  card: { marginBottom: spacing.lg },
-  cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  note: { marginTop: spacing.sm },
+  rule: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
+  note: { marginTop: spacing.md },
 });

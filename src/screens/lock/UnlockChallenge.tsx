@@ -1,16 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button } from '../../components/Button';
-import { Card } from '../../components/Card';
-import { HeroCard } from '../../components/HeroCard';
-import { Icon } from '../../components/Icon';
-import { OptionButton, type OptionState } from '../../components/OptionButton';
-import { PaceRing } from '../../components/PaceRing';
-import { SegmentedProgress } from '../../components/ProgressBar';
-import { LETTERS, PromptCard } from '../../components/PromptCard';
-import { ScreenShell } from '../../components/ScreenShell';
-import { SolutionCard } from '../../components/SolutionCard';
-import { TopBar } from '../../components/TopBar';
+import type { OptionState } from '../../components/OptionButton';
+import { LETTERS } from '../../components/PromptCard';
 import { Txt } from '../../components/Txt';
 import type { ExamId, Problem, Topic } from '../../engine';
 import { resultHaptic } from '../../services/haptics';
@@ -26,7 +17,11 @@ import {
   RETRIES_PER_QUESTION,
   type Earned,
 } from '../../services/unlock';
-import { colors, radii, spacing } from '../../theme';
+import { colors, night, nightType, radii, spacing } from '../../theme';
+import { AppTile } from './ui/Art';
+import { NightButton, NightCard, NightShell, NightTop } from './ui/Night';
+import { NightChoice, NightPaceRing, NightPrompt, NightSolution } from './ui/Question';
+import { Stone } from './ui/Stone';
 
 export type ChallengeDemo = 'question' | 'wrong' | 'result' | 'emergency';
 
@@ -50,7 +45,7 @@ interface Props {
 type Phase = 'question' | 'result' | 'emergency';
 
 const DEMO_SECONDS = 41;
-const DEMO_WRONG_SCROLL = 330;
+const DEMO_WRONG_SCROLL = 300;
 
 export function UnlockChallenge({
   app,
@@ -147,11 +142,13 @@ export function UnlockChallenge({
   if (phase === 'emergency') {
     const ready = waited >= EMERGENCY_SECONDS;
     return (
-      <ScreenShell
-        header={<TopBar onBack={() => setPhase('question')} />}
+      <NightShell
+        glow="center"
+        header={<NightTop onBack={() => setPhase('question')} />}
         footer={
-          <Button
+          <NightButton
             testID="emergency-open"
+            variant={ready ? 'mint' : 'quiet'}
             label={ready ? `Open ${app} for ${EMERGENCY_MINUTES} min` : `Wait ${EMERGENCY_SECONDS - waited} s`}
             disabled={!ready}
             onPress={() => onEmergency?.()}
@@ -160,43 +157,56 @@ export function UnlockChallenge({
         contentStyle={styles.centerContent}
       >
         <View style={styles.breath}>
-          <PaceRing seconds={waited} pace={EMERGENCY_SECONDS} size={168} />
-          <Txt variant="title" align="center">
-            Take one slow breath
+          <View style={styles.breathArt}>
+            <NightPaceRing seconds={waited} pace={EMERGENCY_SECONDS} size={236} stroke={5} label={false} />
+            <View style={styles.breathStone}>
+              <Stone size={190} glow={0.3 + (waited / EMERGENCY_SECONDS) * 0.7} ripples={2} />
+            </View>
+          </View>
+          <Txt variant="title" align="center" style={{ color: night.white }}>
+            {waited % 8 < 4 ? 'Breathe in slowly' : 'And let it out'}
           </Txt>
-          <Txt variant="body" color="inkMuted" align="center">
-            {`Emergency unlocks skip the question. You have ${emergencyLeft} left today, and they reset at midnight.`}
+          <Txt variant="body" align="center" style={{ color: night.muted }}>
+            {`Emergency unlocks skip the question. ${emergencyLeft} left today, back at midnight.`}
           </Txt>
         </View>
-      </ScreenShell>
+      </NightShell>
     );
   }
 
   if (phase === 'result' && earned) {
+    const solved = results.filter(Boolean).length;
     return (
-      <ScreenShell footer={<Button testID="unlock-done" label={preview ? 'Continue' : `Open ${app}`} onPress={onDone} />}>
-        <HeroCard style={styles.hero}>
-          <View style={styles.resultIcon}>
-            <Icon name="check" color="lagoon" size={28} />
+      <NightShell
+        glow="center"
+        footer={<NightButton testID="unlock-done" label={preview ? 'Continue' : `Open ${app}`} onPress={onDone} />}
+        contentStyle={styles.centerContent}
+      >
+        <View style={styles.result}>
+          <Stone size={230} glow={1} ripples={3}>
+            <Txt align="center" style={[nightType.big, { color: colors.lagoonEdge }]}>
+              {String(earned.total)}
+            </Txt>
+            <Txt variant="captionStrong" align="center" style={{ color: colors.lagoonEdge }}>
+              MINUTES
+            </Txt>
+          </Stone>
+          <Txt variant="title" align="center" style={{ color: night.white }}>
+            {preview ? `That opens ${app} for ${earned.total} min` : `${app} is open for ${earned.total} min`}
+          </Txt>
+          <Txt variant="body" align="center" style={{ color: night.muted }}>
+            {preview ? 'This is exactly what happens when you open a locked app.' : 'It locks again on its own. No need to watch the clock.'}
+          </Txt>
+          <View style={styles.pills}>
+            <Pill label="Unlock" value={`${earned.base} min`} />
+            <Pill label="On-pace bonus" value={earned.bonus ? `+${earned.bonus} min` : 'none'} strong={!!earned.bonus} />
+            <Pill label="Your time" value={`${formatClock(used)} / ${formatClock(PACE_SECONDS * pack.length)}`} />
           </View>
-          <Txt variant="title" color="onPrimary">
-            {preview ? `That would unlock ${app} for ${earned.total} min` : `${app} unlocked for ${earned.total} min`}
+          <Txt variant="small" align="center" style={{ color: night.faint }}>
+            {`${solved} of ${pack.length} correct · ${paceLabel(pack.length ? used / pack.length : 0)}`}
           </Txt>
-          <Txt variant="body" color="lagoonMuted">
-            {preview ? 'This is exactly what happens when you open a blocked app.' : 'It locks again on its own. No need to watch the clock.'}
-          </Txt>
-        </HeroCard>
-        <Card>
-          <Row label="Unlock" value={`${earned.base} min`} />
-          <Row label="On-pace bonus" value={earned.bonus ? `+${earned.bonus} min` : 'none this time'} />
-          <View style={styles.divider} />
-          <Row label="Questions" value={`${results.filter(Boolean).length} of ${pack.length} correct`} />
-          <Row label="Your time" value={`${formatClock(used)} · SAT pace ${formatClock(PACE_SECONDS * pack.length)}`} />
-        </Card>
-        <Txt variant="small" color="inkMuted" align="center" style={styles.note}>
-          {paceLabel(pack.length ? used / pack.length : 0)}
-        </Txt>
-      </ScreenShell>
+        </View>
+      </NightShell>
     );
   }
 
@@ -204,49 +214,49 @@ export function UnlockChallenge({
   const canRetry = answered && !correct && attempt < RETRIES_PER_QUESTION;
 
   return (
-    <ScreenShell
+    <NightShell
       startAt={demo === 'wrong' ? DEMO_WRONG_SCROLL : undefined}
       header={
-        <TopBar
+        <NightTop
           onBack={onClose}
-          backIcon="close"
-          center={pack.length > 1 ? <SegmentedProgress total={pack.length} done={slot + (answered ? 1 : 0)} /> : undefined}
-          right={<PaceRing seconds={elapsed} />}
+          icon="close"
+          progress={pack.length > 1 ? (slot + (answered ? 1 : 0)) / pack.length : undefined}
+          right={<NightPaceRing seconds={elapsed} />}
         />
       }
       footer={
         answered ? (
-          <>
+          <View style={styles.footer}>
             {canRetry ? (
-              <Button testID="unlock-retry" label="Try a fresh question" onPress={retry} />
+              <NightButton testID="unlock-retry" label="Try a fresh question" onPress={retry} />
             ) : (
-              <Button
-                testID="unlock-next"
-                label={last ? `Unlock ${app}` : 'Next question'}
-                onPress={() => nextSlot(correct)}
-              />
+              <NightButton testID="unlock-next" label={last ? `Unlock ${app}` : 'Next question'} onPress={() => nextSlot(correct)} />
             )}
-            {canRetry ? <Button label={last ? `Unlock ${app} anyway` : 'Skip to the next one'} variant="ghost" onPress={() => nextSlot(false)} /> : null}
-          </>
+            {canRetry ? (
+              <NightButton label={last ? `Unlock ${app} anyway` : 'Skip to the next one'} variant="link" onPress={() => nextSlot(false)} />
+            ) : null}
+          </View>
         ) : undefined
       }
     >
       <View style={styles.head}>
         <View style={styles.appRow}>
-          <Icon name="lock" color="primary" size={18} />
-          <Txt variant="label" color="primary">
-            {app}
+          <AppTile app={app} size={28} />
+          <Txt variant="label" style={{ color: night.muted }}>
+            {`${app} is resting`}
           </Txt>
         </View>
-        <Txt variant="title">{pack.length > 1 ? `Question ${slot + 1} of ${pack.length}` : 'One question to unlock'}</Txt>
-        <Txt variant="small" color="inkMuted">
-          {`Digital SAT pace is about ${formatClock(PACE_SECONDS)} a question. Going over only trims the bonus.`}
+        <Txt variant="title" style={{ color: night.white }}>
+          {pack.length > 1 ? `Question ${slot + 1} of ${pack.length}` : 'One question to unlock'}
+        </Txt>
+        <Txt variant="small" style={{ color: night.faint }}>
+          {`SAT pace is ${formatClock(PACE_SECONDS)}. Going over only trims the bonus.`}
         </Txt>
       </View>
-      <PromptCard problem={problem} />
+      <NightPrompt problem={problem} />
       <View style={styles.options}>
         {problem.choices.map((c, i) => (
-          <OptionButton
+          <NightChoice
             key={`${problem.id}-${i}`}
             testID={`unlock-option-${i}`}
             letter={LETTERS[i]}
@@ -258,28 +268,27 @@ export function UnlockChallenge({
       </View>
       {answered ? (
         correct ? (
-          <Card variant="correct" style={styles.feedback}>
-            <Txt variant="h3" color="correctEdge">
+          <NightCard style={[styles.feedback, styles.feedbackOk]}>
+            <Txt variant="h3" style={{ color: colors.mint }}>
               {`Correct in ${formatClock(elapsed)}`}
             </Txt>
-          </Card>
+          </NightCard>
         ) : (
           <View style={styles.feedbackStack}>
-            <Card variant="wrong" style={styles.feedback}>
-              <Txt variant="h3" color="wrongText">
-                Not this time. Here is how it works
+            <NightCard style={[styles.feedback, styles.feedbackWrong]}>
+              <Txt variant="h3" style={{ color: night.wrongLine }}>
+                Not this time. Here’s the path
               </Txt>
-            </Card>
-            <SolutionCard problem={problem} />
+            </NightCard>
+            <NightSolution problem={problem} />
           </View>
         )
       ) : emergencyLeft > 0 && onEmergency && !preview ? (
         <View style={styles.emergency}>
-          <Button
+          <NightButton
             testID="emergency-start"
-            label={`Emergency unlock (${emergencyLeft} left today)`}
-            variant="ghost"
-            compact
+            variant="link"
+            label={`Emergency unlock · ${emergencyLeft} left today`}
             onPress={() => {
               setWaited(0);
               setPhase('emergency');
@@ -287,40 +296,49 @@ export function UnlockChallenge({
           />
         </View>
       ) : null}
-    </ScreenShell>
+    </NightShell>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Pill({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <View style={styles.row}>
-      <Txt variant="body" color="inkMuted">
+    <View style={[styles.pill, strong && styles.pillStrong]}>
+      <Txt variant="caption" style={{ color: night.faint }}>
         {label}
       </Txt>
-      <Txt variant="bodyStrong">{value}</Txt>
+      <Txt variant="label" style={{ color: strong ? colors.mint : night.white }}>
+        {value}
+      </Txt>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   head: { gap: spacing.xs, marginBottom: spacing.lg },
-  appRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  appRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
   options: { gap: spacing.sm, marginTop: spacing.md },
   feedback: { marginTop: spacing.lg, paddingVertical: spacing.lg },
+  feedbackOk: { borderColor: colors.correct, backgroundColor: night.correctSoft },
+  feedbackWrong: { borderColor: night.wrongLine, backgroundColor: night.wrongSoft },
   feedbackStack: { gap: spacing.md },
+  footer: { gap: spacing.xs },
   emergency: { marginTop: spacing.xxl, alignItems: 'center' },
-  centerContent: { flexGrow: 1, justifyContent: 'center' },
+  centerContent: { justifyContent: 'center' },
   breath: { alignItems: 'center', gap: spacing.lg, paddingHorizontal: spacing.sm },
-  hero: { marginBottom: spacing.xl },
-  resultIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: radii.chip,
-    backgroundColor: colors.mint,
+  breathArt: { width: 236, height: 236, alignItems: 'center', justifyContent: 'center' },
+  breathStone: { position: 'absolute' },
+  result: { alignItems: 'center', gap: spacing.md },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm, marginTop: spacing.sm },
+  pill: {
+    minWidth: 96,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 2,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.input,
+    backgroundColor: night.raised,
+    borderWidth: 1,
+    borderColor: night.line,
   },
-  divider: { height: 1.5, backgroundColor: colors.inset },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
-  note: { marginTop: spacing.lg },
+  pillStrong: { borderColor: night.lineStrong },
 });

@@ -13,6 +13,7 @@ import { SafeAreaInsetsContext, SafeAreaProvider } from 'react-native-safe-area-
 import { RootNavigator } from './src/navigation/RootNavigator';
 import type { RootStackParamList, TabParamList } from './src/navigation/types';
 import { LockOnboarding, type LockStep } from './src/screens/lock/LockOnboarding';
+import { LockPaywall } from './src/screens/lock/LockPaywall';
 import { OnboardingFlow, type OnboardingStep } from './src/screens/onboarding/OnboardingFlow';
 import { PaywallScreen } from './src/screens/PaywallScreen';
 import { readDemoInsets, type DemoConfig, type DemoId } from './src/services/demo';
@@ -92,7 +93,7 @@ function Root({ demo }: { demo: DemoConfig | null }) {
   return (
     <DemoReadyContext.Provider value={markReady}>
       <View style={styles.root} testID={ready ? 'screen-ready' : undefined}>
-        <StatusBar style="dark" />
+        <StatusBar style={isLock ? 'light' : 'dark'} />
         {profile.onboarded ? (
           <NavigationContainer<RootStackParamList> linking={LINKING}>
             <RootNavigator
@@ -102,7 +103,13 @@ function Root({ demo }: { demo: DemoConfig | null }) {
             />
           </NavigationContainer>
         ) : isLock ? (
-          <LockOnboarding initialStep={id ? DEMO_LOCK_STEPS[id] : undefined} seed={demo ? DEMO_SEED : undefined} onComplete={() => {}} />
+          <LockOnboarding
+            initialStep={id ? DEMO_LOCK_STEPS[id] : undefined}
+            seed={demo ? DEMO_SEED : undefined}
+            onComplete={() => {
+              if (!subscribed) openPaywall();
+            }}
+          />
         ) : (
           <OnboardingFlow
             initialStep={id ? DEMO_STEPS[id] : undefined}
@@ -115,7 +122,7 @@ function Root({ demo }: { demo: DemoConfig | null }) {
         )}
         {paywallVisible ? (
           <View style={StyleSheet.absoluteFill}>
-            <PaywallScreen />
+            {isLock ? <LockPaywall /> : <PaywallScreen />}
           </View>
         ) : null}
       </View>

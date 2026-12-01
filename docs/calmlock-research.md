@@ -59,3 +59,21 @@ What this means for CalmLock:
 - BePresent switched from free to a forced trial recently, which suggests forcing a trial paid off for them.
 - The 1-star reviews are about surprise annual charges and prices that aren't shown, not about the paywall existing. A trial reminder screen (Brainrot's "we'll remind you" pattern) and clear prices address both.
 - Our audience is teens, and parents often pay. A price shown up front plus a reminder before the trial ends fits that audience and our calm tone.
+
+## Visual design pass (Dec 1, 2026)
+
+The board rejected the first screens as useful but not the best. Second pass, from App Store Tracker's captured screens of Opal, one sec, Basalt, Brainrot, Rewired, RepScroll, Reset, Clarymind, Scrollr and the trial paywalls of Punchlines, Reset75 and Pro Cal.
+
+What the top lock apps share visually:
+
+| Pattern | Seen in | CalmLock version |
+|---|---|---|
+| Dark, immersive screens | Opal, one sec, Rewired, RepScroll, Reset | Night lagoon palette (`src/theme/night.ts`), CalmLock only |
+| One living hero object | Opal's gem, Brainrot's brain, RepScroll's gorilla ring | A glowing river stone that brightens with each question today |
+| One giant number per screen | Brainrot "18 years", Rewired "8 years" | "180 SAT Math questions a month" (positive, no fear number) |
+| With / without chart | Clarymind, FeedLite, Reset | Practice curve: with CalmLock vs scrolling alone |
+| Permission mock with a pointer | Opal, Cleanpath | iOS sheet mock, arrow to the system "Continue" |
+| App tiles, not text chips | Opal, one sec | Colored app tiles with a lock badge |
+| Trial timeline paywall, yearly preselected | Punchlines, Reset75, Pro Cal, Gleam | Today / day 5 / day 7, "No payment due now", visible close |
+
+Kept from our rules: teal/mint interactive, amber once (SAVE badge), soft rust for wrong answers, no confetti, pace ring never counts down in red, neutral Continue on pre-permission.
