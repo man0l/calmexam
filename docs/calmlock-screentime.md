@@ -65,7 +65,18 @@ Apple doesn't let a shield open the parent app directly. The notification is the
 
 ## What a human has to do (blocks the device test)
 
-1. **Apple Developer portal, team UTVHQM5W5U:** create the App Group `group.com.balkanbit.calmlock`. Register or enable **Family Controls + App Groups** on 4 App IDs: `com.balkanbit.calmlock` and `.DeviceActivityMonitor`, `.ShieldAction`, `.ShieldConfiguration`.
+**Done through the App Store Connect API (2026-12-01):** the 4 App IDs are registered (iOS) with App Groups enabled.
+
+| Bundle ID | ASC id |
+|---|---|
+| `com.balkanbit.calmlock` | `67ZJXCK8CS` |
+| `com.balkanbit.calmlock.DeviceActivityMonitor` | `7KRW2UT9K9` |
+| `com.balkanbit.calmlock.ShieldAction` | `X6WXCL7B9D` |
+| `com.balkanbit.calmlock.ShieldConfiguration` | `2W35R3VLRC` |
+
+The API can't do the rest. It has no App Group endpoint, and `FAMILY_CONTROLS` isn't an accepted `capabilityType`.
+
+1. **Apple Developer portal, team UTVHQM5W5U:** create the App Group `group.com.balkanbit.calmlock` and assign it to all 4 App IDs (App Groups → Configure). Tick **Family Controls (Development)** on all 4.
 2. **Request Family Controls (Distribution)** for each of the 4 bundle IDs: <https://developer.apple.com/contact/request/family-controls-distribution>. Approval takes days to weeks. TestFlight and the App Store won't accept the build without it.
 3. **Until then**, use a dev build with Family Controls (Development): `npx expo install expo-dev-client`, then `APP_VARIANT=calmlock npx expo run:ios --device` on a physical iPhone signed into the team, or an EAS `development` build.
 4. **CI (`calmlock-ios.yml`)** needs changes before it can archive this branch: one distribution profile per target (4 profiles) and per-target `provisioningProfiles` in `exportOptions.plist`. The global `PROVISIONING_PROFILE_SPECIFIER` override must go, because it would apply the app's profile to the extensions. **Don't merge this branch into the CalmLock release path until the Distribution entitlement is approved.** Until then the archive will fail signing.
