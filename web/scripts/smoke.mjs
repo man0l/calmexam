@@ -127,7 +127,7 @@ for (const p of [...hubs, '/privacy', '/terms', '/']) check(`sitemap lists ${p}`
 
   const en = await (await call('/')).text();
   check('i18n en: html lang/dir', en.includes('<html lang="en" dir="ltr">'));
-  check('i18n en prod: no switcher, no banner, no locale alternates', !en.includes('<details class="lang ') && !en.includes('<div class="langbar"') && !/hreflang="(ar|es|ko|vi|pt)/.test(en));
+  check('i18n en prod: switcher in header and footer, no banner, no locale alternates', (en.match(/<details class="lang /g) || []).length === 2 && !en.includes('<div class="langbar"') && !/<link rel="alternate" hreflang="(ar|es|ko|vi|pt)/.test(en));
   check('i18n en prod: canonical unprefixed', en.includes('<link rel="canonical" href="https://calmexam.com/">'));
   check('i18n en prod: sitemap has no locale urls', !/<loc>https:\/\/calmexam.com\/(ar|es|ko|vi|pt-br|pt-pt)[\/<]/.test(sitemap) && !sitemap.includes('xhtml:link'));
 

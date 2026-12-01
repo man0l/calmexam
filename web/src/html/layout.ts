@@ -83,10 +83,9 @@ ${footer(o.path, o.key)}
 </html>`;
 }
 
-function switcher(path: string, key: string | undefined, where: 'head' | 'foot'): string {
+function switcher(path: string, _key: string | undefined, where: 'head' | 'foot'): string {
   const cur = locale();
-  const items = LOCALES.filter((l) => isPublished(l, key) || l.code === cur.code)
-    .map(
+  const items = LOCALES.map(
       (l) =>
         `<li><a href="${localizeFor(path, l.code)}" hreflang="${l.hreflang}" lang="${l.lang}"${l.code === cur.code ? ' aria-current="true"' : ''}>${esc(l.label)}</a></li>`,
     );
