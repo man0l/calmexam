@@ -1,0 +1,95 @@
+# CalmLock: iOS Screen Time spike (Dec 1, 2026)
+
+Task 3 from the CalmLock brief (SLA-1806), built on `feat/calmlock-variant` (PR #11). Branch: `feat/calmlock-screentime`.
+
+Status: **code wired, config verified, not yet run on a device.** Screen Time APIs only run on a physical iPhone, and signing needs the Apple Developer portal work listed under "What a human has to do". Until that is done, treat everything under "On device" as untested.
+
+## Library choice: `expo-app-blocker`
+
+| | `expo-app-blocker` 0.1.79 | `react-native-device-activity` 0.6.1 |
+|---|---|---|
+| Last release | Nov 19, 2026 | Feb 19, 2026 |
+| Expo config plugin | Yes. Creates the 3 extensions (via `@bacons/apple-targets`), App Group, entitlements and privacy manifest | Yes, but you write more of the extension logic yourself |
+| Shield copy and colors | Plugin options (title, subtitle with `{appName}`, buttons, colors, blur, icon) | Set at runtime through UserDefaults action configs |
+| Shield button → local notification | **Built in** (ShieldAction posts a notification and sets a "pending unlock" flag in the App Group) | You build it from generic shield actions |
+| Timed unlock that re-blocks | **Built in** (`temporaryUnlock(min)`; the DeviceActivityMonitor extension re-shields) | You build it from DeviceActivity schedules and events |
+| App picker | Inline `FamilyActivityPickerView` and a modal `presentFamilyActivityPicker()` | Inline and modal |
+| Android | Usage stats, foreground service and overlay (not used yet, see below) | iOS only |
+
+We chose **expo-app-blocker** because it already ships three of the four pieces this task needs (ShieldAction notification, timed re-block, picker). `react-native-device-activity` is more flexible, but we'd be rebuilding the same loop by hand. If we later need per-app rules or schedules, revisit it.
+
+## How the loop works
+
+```
+Onboarding "permission" step ── Continue ──► FamilyControls authorization (.individual)
+                                          └► notification permission (needed for the shield notification)
+Onboarding "apps" step ── Lock N apps ──► Apple's FamilyActivityPicker (modal) ──► setBlockConfiguration
+                                                                                       │
+User opens Instagram ──► CalmLock shield ("Locked for now", "Earn time")                │
+   └─ Earn time ──► ShieldAction extension: sets pendingUnlock + posts "Your question is ready"
+                     │
+   tap notification ─┴► CalmLock opens ──► useShieldTaps drains pendingUnlock ──► Unlock screen
+                                                                                     │
+Correct answers ──► recordUnlock(min) ──► temporaryUnlock(min) (shields lift)       │
+   └─ minutes run out ──► DeviceActivityMonitor re-shields (native)
+                      └─► foreground fallback: on timer or app foreground, if unlockedUntil has passed, relockApps()
+Trial starts on the paywall ──► local reminder 2 days before the trial ends (18:00)
+```
+
+### Files
+
+| File | What it does |
+|---|---|
+| `app.config.ts` | CalmLock only: `appleTeamId`, Family Controls and App Group entitlements, the `expo-app-blocker` plugin with the Night shield copy, EAS `appExtensions`, Android strip plugin. Both variants: removes `aps-environment` (we only use local notifications) |
+| `src/services/blocker.ios.ts` / `blocker.ts` | Thin wrapper (`requestScreenTime`, `pickBlockedApps`, `unlockFor`, `relockNow`, `takeShieldTap`, `onShieldTap`). `blocker.ts` is the no-op for Android and web. `canBlock` is false in CalmExam |
+| `src/services/notify.ts` / `notify.web.ts` | Notification permission and the trial reminder |
+| `src/hooks/useShieldTaps.ts` | When the app starts, comes to the foreground or gets the Darwin "pending unlock" signal, it navigates to `Unlock` |
+| `src/store/UnlockContext.tsx` | Calls `temporaryUnlock` on unlock or emergency. Re-blocks with `relockApps` when the wall-clock window ends (timer, app foreground, cold start) |
+| `src/screens/lock/LockOnboarding.tsx` | Continue requests Screen Time, then notifications. "Lock N apps" opens Apple's picker. A fourth privacy bullet explains the notification (iOS only) |
+| `src/screens/lock/LockPaywall.tsx`, `src/store/SubscriptionContext.tsx` | `subscribe` now returns whether it succeeded. On success the paywall schedules the trial reminder |
+
+### Deep link `calmlock://unlock`
+
+`App.tsx` already maps `calmlock://unlock` to the `Unlock` screen (PR #11). The library's shield notification doesn't carry a URL; its payload is `{ link: "/unlock" }`. That's fine: tapping it opens CalmLock, and `useShieldTaps` reads the pending flag and goes to `Unlock`. The URL scheme still works from Safari or Shortcuts (`calmlock://unlock`) for manual tests.
+
+Apple doesn't let a shield open the parent app directly. The notification is the only supported way to get there, so **if notifications are denied, "Earn time" does nothing visible**. The shield subtitle still tells the user to answer a question, and opening CalmLock by hand still works.
+
+## Decisions and caveats
+
+1. **What 10 minutes means.** `temporaryUnlock` on iOS is a *usage* budget: it only counts down while a blocked app is in the foreground, re-shields in roughly 30-second steps, and clears at midnight. Our home screen and the rule ("Get 10 minutes, it locks again on its own") are *wall-clock*. The foreground fallback re-blocks when the wall-clock window ends, so the real limit is whichever runs out first. That matches what the screens promise and stops users from banking minutes. If the board prefers usage minutes ("10 minutes of Instagram"), drop the fallback and change the copy.
+2. **Stale pending flag.** If a user taps "Earn time", ignores the notification and opens CalmLock hours later, they land on the Unlock screen. That's acceptable for now. A timestamped flag would fix it but needs a patched extension.
+3. **Trial reminder** is scheduled on any successful purchase from the CalmLock paywall, even if the store didn't grant a trial (for example, a returning user). Before launch we should check `periodType === 'TRIAL'` from RevenueCat.
+4. **Android is off for now.** On Android the library starts a foreground service as soon as the module loads, and its manifest adds `QUERY_ALL_PACKAGES`. That would also land in **CalmExam** (Play policy risk). So `package.json` excludes it from Android autolinking, and `app.config.ts` blocks its permissions and strips its service and boot receiver from the CalmLock manifest. Verified with `expo config --type introspect`: CalmExam's Android permissions and iOS entitlements are identical to PR #11. CalmLock Android gains `POST_NOTIFICATIONS` and loses `SYSTEM_ALERT_WINDOW`.
+5. **CalmExam iOS** links the native module but never calls it (`canBlock` is false), has no Family Controls entitlement, and its entitlements stay empty (`aps-environment` removed).
+6. `/targets/` is generated by the plugin each time the config is read, so it's gitignored.
+
+## What a human has to do (blocks the device test)
+
+1. **Apple Developer portal, team UTVHQM5W5U:** create the App Group `group.com.balkanbit.calmlock`. Register or enable **Family Controls + App Groups** on 4 App IDs: `com.balkanbit.calmlock` and `.DeviceActivityMonitor`, `.ShieldAction`, `.ShieldConfiguration`.
+2. **Request Family Controls (Distribution)** for each of the 4 bundle IDs: <https://developer.apple.com/contact/request/family-controls-distribution>. Approval takes days to weeks. TestFlight and the App Store won't accept the build without it.
+3. **Until then**, use a dev build with Family Controls (Development): `npx expo install expo-dev-client`, then `APP_VARIANT=calmlock npx expo run:ios --device` on a physical iPhone signed into the team, or an EAS `development` build.
+4. **CI (`calmlock-ios.yml`)** needs changes before it can archive this branch: one distribution profile per target (4 profiles) and per-target `provisioningProfiles` in `exportOptions.plist`. The global `PROVISIONING_PROFILE_SPECIFIER` override must go, because it would apply the app's profile to the extensions. **Don't merge this branch into the CalmLock release path until the Distribution entitlement is approved.** Until then the archive will fail signing.
+
+## On-device test plan
+
+| # | Step | Expected |
+|---|---|---|
+| 1 | Fresh install, finish onboarding to "Connect to Screen Time", tap Continue | System Screen Time sheet, then the notification prompt. Lands on "Which apps pull you in?" |
+| 2 | Pick chips, tap "Lock N apps" | Apple's picker opens. Choosing Instagram and tapping Done lands on the rules step. Cancel stays on the apps step |
+| 3 | Open Instagram | Night shield: "Locked for now", "Answer one SAT Math question to open Instagram." |
+| 4 | Tap "Earn time" | "Your question is ready" notification. Tapping it opens CalmLock on the Unlock screen |
+| 5 | Answer correctly | Instagram opens without a shield. Home shows the countdown |
+| 6 | Use Instagram past the minutes | Shield comes back within about 30 s (native) |
+| 7 | Unlock, leave Instagram closed and wait past the minutes, then open CalmLock | Foreground fallback re-blocks. Instagram shows the shield |
+| 8 | Emergency unlock | 5 minutes, same re-block |
+| 9 | Deny notifications, repeat 3–4 | "Earn time" does nothing visible. Opening CalmLock by hand still works |
+| 10 | Start the trial on the paywall | `getAllScheduledNotificationsAsync` shows `calmlock.trial-reminder` at 18:00 on day 5 |
+| 11 | Reboot the phone with apps locked | Shields still apply (ManagedSettings persists) |
+| 12 | CalmExam build on the same phone | No Screen Time or notification prompts. Behaves exactly as before |
+
+## Checks run (Linux, no device)
+
+- `npx tsc --noEmit`, `npx expo lint`, `npm run verify:engine` (35 templates × 3000 seeds, 0 failures): pass.
+- `npx expo export --platform web` for CalmExam and `APP_VARIANT=calmlock`: pass. On web `blocker.ts`/`notify.web.ts` are no-ops, so demo screens and `?demo=` ids render as before.
+- `expo config --type introspect` for both variants: entitlements and Android manifest as described above.
+- Not run: the Playwright screenshot pass. Headless Chromium can't start in this runner (missing system libraries).

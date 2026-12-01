@@ -4,6 +4,7 @@ import { Icon, type IconName } from '../../components/Icon';
 import { Txt } from '../../components/Txt';
 import { addDays, formatShort, todayKey } from '../../services/dates';
 import { PRIVACY_URL, TERMS_URL } from '../../services/legal';
+import { scheduleTrialReminder } from '../../services/notify';
 import { perMonthLabel, TRIAL_DAYS } from '../../services/purchaseCommon';
 import { useSubscription } from '../../store/SubscriptionContext';
 import { useUnlock } from '../../store/UnlockContext';
@@ -52,6 +53,9 @@ export function LockPaywall() {
 
   const current = plans.find((p) => p.id === selected) ?? plans[0];
   const save = savings(plans);
+  const start = async () => {
+    if (await subscribe(selected)) scheduleTrialReminder(current.priceString, selected === 'annual' ? 'year' : 'month');
+  };
 
   return (
     <NightShell
@@ -77,7 +81,7 @@ export function LockPaywall() {
               No payment due now
             </Txt>
           </View>
-          <NightButton testID="paywall-subscribe" label="Start my free week" onPress={() => subscribe(selected)} />
+          <NightButton testID="paywall-subscribe" label="Start my free week" onPress={start} />
           <Txt variant="caption" align="center" style={{ color: night.faint }}>
             {`${TRIAL_DAYS} days free, then ${current.priceString} a ${selected === 'annual' ? 'year' : 'month'}. Cancel anytime.`}
           </Txt>

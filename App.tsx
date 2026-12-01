@@ -5,11 +5,12 @@ import {
   Lexend_700Bold,
   useFonts,
 } from '@expo-google-fonts/lexend';
-import { NavigationContainer } from '@react-navigation/native';
+import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext, SafeAreaProvider } from 'react-native-safe-area-context';
+import { useShieldTaps } from './src/hooks/useShieldTaps';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import type { RootStackParamList, TabParamList } from './src/navigation/types';
 import { LockOnboarding, type LockStep } from './src/screens/lock/LockOnboarding';
@@ -65,6 +66,8 @@ const DEMO_UNLOCK: Partial<Record<DemoId, NonNullable<RootStackParamList['Unlock
   emergency: { app: 'Instagram', seed: DEMO_SEED, demo: 'emergency' },
 };
 
+const navigationRef = createNavigationContainerRef<RootStackParamList>();
+
 const LINKING =
   isLock && Platform.OS !== 'web' ? { prefixes: ['calmlock://'], config: { screens: { Unlock: 'unlock' } } } : undefined;
 
@@ -81,6 +84,7 @@ function Root({ demo }: { demo: DemoConfig | null }) {
   const { ready: unlockReady } = useUnlock();
   const [screenReady, setScreenReady] = useState(false);
   const markReady = useCallback(() => setScreenReady(true), []);
+  const drainShieldTaps = useShieldTaps(navigationRef, isLock && !demo);
 
   useEffect(() => {
     if (demo?.id === 'paywall') openPaywall();
@@ -96,7 +100,7 @@ function Root({ demo }: { demo: DemoConfig | null }) {
       <View style={styles.root} testID={ready ? 'screen-ready' : undefined}>
         <StatusBar style={isLock ? 'light' : 'dark'} />
         {profile.onboarded ? (
-          <NavigationContainer<RootStackParamList> linking={LINKING}>
+          <NavigationContainer<RootStackParamList> ref={navigationRef} linking={LINKING} onReady={drainShieldTaps}>
             <RootNavigator
               initialTab={id ? DEMO_TABS[id] : undefined}
               initialSession={demoSession(id)}

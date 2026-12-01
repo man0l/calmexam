@@ -1,4 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
+import { relockNow, unlockFor } from '../services/blocker';
 import { todayKey } from '../services/dates';
 import { loadJson, saveJson, STORAGE_KEYS } from '../services/storage';
 import { EMERGENCY_PER_DAY, FREE_UNLOCK_MINUTES, type QuestionCount, type UnlockMinutes } from '../services/unlock';
@@ -72,30 +74,49 @@ export function UnlockProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<UnlockState>(EMPTY_UNLOCK);
   const [now, setNow] = useState(() => Date.now());
 
+  const expire = useCallback(() => {
+    const t = Date.now();
+    setNow(t);
+    setState((s) => (s.unlockedUntil && s.unlockedUntil <= t ? { ...s, unlockedUntil: null, unlockedApp: null } : s));
+  }, []);
+
   useEffect(() => {
     loadJson<UnlockState>(STORAGE_KEYS.unlock).then((saved) => {
       if (saved) setState({ ...EMPTY_UNLOCK, ...saved });
       setReady(true);
+      expire();
     });
-  }, []);
+  }, [expire]);
 
   useEffect(() => {
     if (ready) saveJson(STORAGE_KEYS.unlock, state);
   }, [state, ready]);
 
   useEffect(() => {
+    if (ready && !state.unlockedUntil) relockNow();
+  }, [ready, state.unlockedUntil]);
+
+  useEffect(() => {
     if (!state.unlockedUntil) return;
     const wait = state.unlockedUntil - Date.now();
     if (wait <= 0) return;
-    const id = setTimeout(() => setNow(Date.now()), wait + 50);
+    const id = setTimeout(expire, wait + 50);
     return () => clearTimeout(id);
-  }, [state.unlockedUntil]);
+  }, [state.unlockedUntil, expire]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') expire();
+    });
+    return () => sub.remove();
+  }, [expire]);
 
   const update = useCallback((patch: Partial<Settings>) => setState((s) => ({ ...s, ...patch })), []);
 
   const recordUnlock = useCallback((app: string, minutes: number, questions: number) => {
     const t = Date.now();
     setNow(t);
+    unlockFor(minutes);
     setState((prev) => {
       const s = rollover(prev, todayKey());
       return {
@@ -114,6 +135,7 @@ export function UnlockProvider({ children }: { children: React.ReactNode }) {
   const recordEmergency = useCallback((app: string, minutes: number) => {
     const t = Date.now();
     setNow(t);
+    unlockFor(minutes);
     setState((prev) => {
       const s = rollover(prev, todayKey());
       return {
