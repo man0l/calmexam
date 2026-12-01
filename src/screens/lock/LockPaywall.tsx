@@ -82,7 +82,17 @@ export function LockPaywall() {
               No payment due now
             </Txt>
           </View>
-          <NightButton testID="paywall-subscribe" label="Start my free week" onPress={start} />
+          {message ? (
+            <Txt variant="small" align="center" style={{ color: night.muted }}>
+              {message}
+            </Txt>
+          ) : null}
+          <NightButton
+            testID="paywall-subscribe"
+            label={purchasing ? `Opening ${STORE}…` : 'Start my free week'}
+            onPress={start}
+            disabled={purchasing}
+          />
           <Txt variant="caption" align="center" style={{ color: night.faint }}>
             {`${TRIAL_DAYS} days free, then ${current.priceString} a ${selected === 'annual' ? 'year' : 'month'}. Cancel anytime.`}
           </Txt>
@@ -160,11 +170,6 @@ export function LockPaywall() {
       <Txt variant="caption" align="center" style={[styles.note, { color: night.faint }]}>
         {`Not now? CalmLock stays free for one app at ${FREE_UNLOCK_MINUTES} minutes.`}
       </Txt>
-      {message ? (
-        <Txt variant="small" align="center" style={[styles.note, { color: night.muted }]}>
-          {message}
-        </Txt>
-      ) : null}
       <View style={[styles.links, styles.legal]}>
         <Pressable onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link" style={styles.link}>
           <Txt variant="caption" style={{ color: night.muted }}>
@@ -177,11 +182,6 @@ export function LockPaywall() {
           </Txt>
         </Pressable>
       </View>
-      {purchasing ? (
-        <Txt variant="small" align="center" style={[styles.note, { color: night.muted }]}>
-          Talking to the store…
-        </Txt>
-      ) : null}
     </NightShell>
   );
 }

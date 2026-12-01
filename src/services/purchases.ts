@@ -97,6 +97,8 @@ export async function fetchPlans(): Promise<{ plans: PlanOption[]; error: string
   }
 }
 
+const PENDING_PRO = 'The store confirmed your purchase, but Pro isn’t on yet. Wait a minute, then tap Restore.';
+
 let billingInFlight = false;
 
 async function guarded(run: () => Promise<PurchaseResult>): Promise<PurchaseResult> {
@@ -120,8 +122,12 @@ export function purchasePlan(plan: PlanId): Promise<PurchaseResult> {
     const pkg = packageFor(plan);
     if (!pkg) return { pro: false, cancelled: false, error: 'This plan is unavailable right now. Please try again later.' };
     try {
-      const { customerInfo } = await getPurchases().purchasePackage(pkg);
-      return { pro: isProActive(customerInfo), cancelled: false, error: null };
+      const Purchases = getPurchases();
+      const { customerInfo } = await Purchases.purchasePackage(pkg);
+      if (isProActive(customerInfo)) return { pro: true, cancelled: false, error: null };
+      await Purchases.invalidateCustomerInfoCache();
+      if (isProActive(await Purchases.getCustomerInfo())) return { pro: true, cancelled: false, error: null };
+      return { pro: false, cancelled: false, error: PENDING_PRO };
     } catch (e) {
       const err = e as { userCancelled?: boolean; message?: string };
       if (err.userCancelled) return { pro: false, cancelled: true, error: null };

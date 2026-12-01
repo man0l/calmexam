@@ -37,6 +37,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
 
   const apply = useCallback((pro: boolean) => {
     setSubscribed(pro);
+    if (pro) setPaywallVisible(false);
     void saveJson(STORAGE_KEYS.entitlement, { pro });
   }, []);
 
