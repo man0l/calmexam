@@ -87,16 +87,15 @@ const PAGE_PROBLEMS = 25;
   const r = await call('/');
   const h = await r.text();
   check('home 200', r.status === 200);
-  check('home waitlist form', h.includes('action="/api/waitlist"') && h.includes('name="email"') && h.includes('name="platform"'));
-  check('home badges', h.includes('/assets/badges/app-store-badge.svg') && h.includes('/assets/badges/google-play-badge.png') && h.includes('Android coming soon'));
+  check('home no waitlist form', !h.includes('action="/api/waitlist"') && !h.includes('Android coming soon'));
+  check('home badges', h.includes('/assets/badges/app-store-badge.svg') && h.includes('/assets/badges/google-play-badge.png'));
+  check('home google play link', h.includes('href="https://play.google.com/store/apps/details?id=com.balkanbit.calmexam"'));
   check('home app store link', h.includes('https://apps.apple.com/app/calmexam/id6836514358') && h.includes('<meta name="apple-itunes-app" content="app-id=6836514358, app-argument=https://calmexam.com/">'));
   check('home 3 problems', countProblems(h) === 3, String(countProblems(h)));
   check('home gallery 6 screens', (h.match(/<figure>/g) || []).length === 6);
   check('home cache header', r.headers.get('cache-control') === 'public, max-age=600');
   check('home FAQ JSON-LD', h.includes('"FAQPage"'));
   writeFileSync(join(previewDir, 'home.html'), h);
-  const j = await (await call('/?joined=1')).text();
-  check('home joined message', j.includes("you're on the list"));
 }
 
 // Hubs + topics
@@ -155,7 +154,7 @@ for (const p of [...hubs, '/privacy', '/terms', '/']) check(`sitemap lists ${p}`
     const b = await call(`/assets/badges/app-store-badge-${l.badge}.svg`, {}, PREVIEW);
     check(`i18n badge ${l.badge} served`, b.status === 200 && b.headers.get('content-type') === 'image/svg+xml' && (await b.text()).includes('<svg'));
     check(`i18n /${l.prefix} switcher`, (h.match(/<details class="lang /g) || []).length === 2 && h.includes('href="/"') && h.includes(`href="/${l.prefix}" hreflang`));
-    check(`i18n /${l.prefix} internal links stay in locale`, h.includes(`href="/${l.prefix}/sat-math-practice-test"`) && h.includes(`href="/${l.prefix}/privacy"`) && h.includes(`href="/${l.prefix}#join"`));
+    check(`i18n /${l.prefix} internal links stay in locale`, h.includes(`href="/${l.prefix}/sat-math-practice-test"`) && h.includes(`href="/${l.prefix}/privacy"`) && h.includes('play.google.com/store/apps/details?id=com.balkanbit.calmexam&amp;hl='));
     check(`i18n /${l.prefix} JSON-LD inLanguage`, h.includes(`"inLanguage":"${l.lang}"`));
     check(`i18n /${l.prefix} noindex header on preview`, r.headers.get('x-robots-tag') === 'noindex');
     check(`i18n /${l.prefix} client strings + banner data`, h.includes('var T={') && h.includes('B={"cur":"' + (l.prefix === 'pt-br' ? 'pt-br' : l.prefix === 'pt-pt' ? 'pt-pt' : l.prefix)));

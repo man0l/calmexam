@@ -40,9 +40,9 @@ export function privacyPage(): string {
 <p>AppsFlyer processes this data on our behalf under its own <a href="https://www.appsflyer.com/legal/privacy-policy/">privacy policy</a>. We do not use it to build advertising profiles or to show you ads, and we do not link it to your name or email.</p>
 <h2>Subscriptions</h2>
 <p>CalmExam Pro is sold through Apple's App Store and Google Play, which handle payment. We never see your card or payment details. We use RevenueCat to check whether you have an active subscription. To do this RevenueCat receives a random, anonymous app user id, your purchase and subscription history, and basic device and app information such as the platform, app version and store country. RevenueCat processes this on our behalf under its own <a href="https://www.revenuecat.com/privacy">privacy policy</a>; we do not link it to your name or email.</p>
-<h2>Waitlist</h2>
-<p>When you join the waitlist we store your email address, the exam and phone platform you chose, the page you signed up from, an approximate country (derived by Cloudflare from your connection, not your exact location) and the time you signed up. This is stored in a Cloudflare D1 database.</p>
-<p>We use it only to tell you when the CalmExam app launches and to understand which exams and platforms to support first. We do not sell, rent or share your email with anyone, and we do not add you to marketing lists.</p>
+<h2>Android waitlist</h2>
+<p>Before the Android app launched we ran an email waitlist, which is now closed. If you joined it we stored your email address, the exam and phone platform you chose, the page you signed up from, an approximate country (derived by Cloudflare from your connection, not your exact location) and the time you signed up. This is stored in a Cloudflare D1 database.</p>
+<p>We used it only to tell you when the Android app launched and to understand which exams and platforms to support first. We do not sell, rent or share your email with anyone, and we do not add you to marketing lists.</p>
 <h2>"Explain my mistake"</h2>
 <p>When you ask for an explanation, the app or your browser sends the problem's id, the answer you chose and (on the website, if you typed one) a short question to our server. The server rebuilds the verified problem and sends the problem, your chosen answer and the verified steps to an AI model running on Cloudflare Workers AI to write the explanation. We do not store these requests or attach them to your identity.</p>
 <h2>Practice and analytics</h2>
@@ -50,7 +50,7 @@ export function privacyPage(): string {
 <h2>Your choices</h2>
 <p>You can ask us to delete your waitlist entry, your subscription records at RevenueCat or your attribution data at AppsFlyer, or to tell you what we hold about you, at any time by emailing <a href="mailto:${CONTACT}">${CONTACT}</a>. To cancel a subscription, use your App Store or Google Play subscription settings. We will delete waitlist data once it is no longer needed for the launch announcement.</p>
 <h2>Children</h2>
-<p>CalmExam is meant for students preparing for high-school and A-Level exams and is not directed at children under 13. If you are under 13 (or the minimum age in your country), please ask a parent or guardian before using the app or joining the waitlist.</p>
+<p>CalmExam is meant for students preparing for high-school and A-Level exams and is not directed at children under 13. If you are under 13 (or the minimum age in your country), please ask a parent or guardian before using the app.</p>
 <h2>Changes</h2>
 <p>If this policy changes, we will update this page and the date above.</p>
 <h2>Contact</h2>

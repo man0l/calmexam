@@ -63,7 +63,7 @@ ${l.guideFirst ? guide + practice : practice + guide}
 ${topics}
 ${more}
 ${faqSection(l.faqs, t('ln.faq', { crumb: l.crumb }))}
-${ctaSection(path)}`;
+${ctaSection()}`;
   const jsonLd: unknown[] = [
     faqLd(l.faqs),
     breadcrumbLd([

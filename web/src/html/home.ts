@@ -1,8 +1,8 @@
 import { EXAMS, generateSet, topicsFor } from '../../../src/engine';
 import { hubCopy } from '../content';
 import { MessageKey, locale, t } from '../i18n';
-import { CONTACT, ORIGIN, appStoreUrl, hubPath, lp } from '../site';
-import { Faq, badges, faqLd, faqSection, page, waitlistForm } from './layout';
+import { CONTACT, ORIGIN, appStoreUrl, hubPath, lp, playStoreUrl } from '../site';
+import { Faq, badges, faqLd, faqSection, page } from './layout';
 import { practiceSection, quizLd } from './practice';
 import { gallery, heroPhone } from './screens';
 import { esc } from './util';
@@ -11,7 +11,7 @@ function homeFaqs(): Faq[] {
   return [1, 2, 3, 4, 5, 6].map((i) => ({ q: t(`home.faq${i}.q` as MessageKey), a: t(`home.faq${i}.a` as MessageKey) }));
 }
 
-export function homePage(seed: number, state?: 'joined' | 'error' | 'server'): string {
+export function homePage(seed: number): string {
   const FAQS = homeFaqs();
   const problems = generateSet({ exam: 'sat', count: 3, seed });
   const hubCards = EXAMS.map((e) => {
@@ -25,7 +25,6 @@ export function homePage(seed: number, state?: 'joined' | 'error' | 'server'): s
 <h1 id="hero-h">${t('home.h1')}</h1>
 <p class="lead">${esc(t('home.lead'))}</p>
 ${badges()}
-${waitlistForm('hero', 'home-hero', state)}
 </div>
 ${heroPhone('today', t('home.phone'))}
 </div></section>
@@ -71,7 +70,6 @@ ${faqSection(FAQS)}
 <p class="lead" style="margin:0 auto 28px">${esc(t('home.cta.p', { email: CONTACT }))}</p>
 <div class="card" style="max-width:600px;margin:0 auto;color:var(--ink)">
 ${badges()}
-${waitlistForm('cta', 'home-bottom')}
 </div>
 </div></section>`;
 
@@ -88,9 +86,9 @@ ${waitlistForm('cta', 'home-bottom')}
         '@context': 'https://schema.org',
         '@type': 'MobileApplication',
         name: 'CalmExam',
-        operatingSystem: 'iOS',
+        operatingSystem: 'iOS, Android',
         applicationCategory: 'EducationalApplication',
-        installUrl: appStoreUrl(),
+        installUrl: [appStoreUrl(), playStoreUrl()],
         url: ORIGIN + (lp('/') === '/' ? '' : lp('/')),
         inLanguage: locale().lang,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
