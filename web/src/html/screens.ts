@@ -2,16 +2,11 @@
 // To replace a mockup with a real screenshot: commit web/assets/screens/{id}.png, list the id in
 // web/assets/screens/manifest.json (read at runtime, see manifest.ts; no redeploy). The gallery then renders <img src="/screens/{id}.png?v=...">
 // and the Worker proxies the file from GitHub (see index.ts). Not inlined, to keep the bundle small.
+import { MessageKey, t } from '../i18n';
+import { esc } from './util';
 import { activeManifest } from '../manifest';
 
-export const SCREENS = [
-  { id: 'exam', title: 'Pick your exam', caption: 'SAT Math, AP Calculus AB or A-Level Maths, then your exam date.' },
-  { id: 'placement', title: '5-question placement', caption: 'Five real questions find your weak topics in about four minutes.' },
-  { id: 'plan', title: 'Your plan, projected', caption: 'Minutes per day, focus topics and where steady practice can take you.' },
-  { id: 'answer', title: 'Verified answers', caption: 'The answer, numbered steps and the pitfalls that catch most students.' },
-  { id: 'explain', title: 'Explain my mistake', caption: 'Ask why your choice was wrong. The coach is grounded in the verified steps.' },
-  { id: 'today', title: 'Today', caption: 'A calm daily goal, your week at a glance and days left to the exam.' },
-] as const;
+export const SCREENS = [{ id: 'exam' }, { id: 'placement' }, { id: 'plan' }, { id: 'answer' }, { id: 'explain' }, { id: 'today' }] as const;
 
 export type ScreenId = (typeof SCREENS)[number]['id'];
 
@@ -114,23 +109,24 @@ const MOCKS: Record<ScreenId, string> = {
 };
 
 export function phone(id: ScreenId, label: string): string {
-  return `<div class="phone" role="img" aria-label="${label}"><div class="screen">${MOCKS[id]}</div></div>`;
+  return `<div class="phone" role="img" aria-label="${esc(label)}" dir="ltr"><div class="screen">${MOCKS[id]}</div></div>`;
 }
 
 export function heroPhone(id: ScreenId, label: string): string {
   const inner = hasScreenPng(id)
-    ? `<div class="phone" role="img" aria-label="${label}"><img class="shot" src="/screens/${id}.png?v=${version()}" width="260" height="560" alt=""></div>`
+    ? `<div class="phone" role="img" aria-label="${esc(label)}" dir="ltr"><img class="shot" src="/screens/${id}.png?v=${version()}" width="260" height="560" alt=""></div>`
     : phone(id, label);
   return `<div class="stage">${inner}<div class="stones" aria-hidden="true"><i></i><i></i><i></i></div></div>`;
 }
 
 export function screenFigure(s: (typeof SCREENS)[number]): string {
+  const title = t(`scr.${s.id}.title` as MessageKey);
   const visual = hasScreenPng(s.id)
-    ? `<img src="/screens/${s.id}.png?v=${version()}" width="280" height="580" loading="lazy" alt="CalmExam app screen: ${s.title}">`
-    : phone(s.id, `Mockup of the CalmExam app screen: ${s.title}`);
-  return `<figure>${visual}<figcaption><strong>${s.title}</strong><span>${s.caption}</span></figcaption></figure>`;
+    ? `<img src="/screens/${s.id}.png?v=${version()}" width="280" height="580" loading="lazy" alt="${esc(t('scr.alt', { title }))}">`
+    : phone(s.id, t('scr.mock', { title }));
+  return `<figure>${visual}<figcaption><strong>${esc(title)}</strong><span>${esc(t(`scr.${s.id}.caption` as MessageKey))}</span></figcaption></figure>`;
 }
 
 export function gallery(): string {
-  return `<div class="gallery" tabindex="0" aria-label="Possible app screens">${SCREENS.map(screenFigure).join('')}</div>`;
+  return `<div class="gallery" tabindex="0" aria-label="${esc(t('scr.gallery'))}">${SCREENS.map(screenFigure).join('')}</div>`;
 }
