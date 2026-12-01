@@ -55,6 +55,8 @@ interface Spec {
   markScale: number;
 }
 
+const LOCK = process.env.APP_VARIANT === 'calmlock';
+
 function roundedRectDistance(x: number, y: number, x0: number, y0: number, x1: number, y1: number, r: number): number {
   const cx = (x0 + x1) / 2;
   const cy = (y0 + y1) / 2;
@@ -101,6 +103,21 @@ function blend(under: RGBA, over: RGBA, a: number): RGBA {
   return [ch(0), ch(1), ch(2), Math.round(outA * 255)];
 }
 
+function lockDistance(fx: number, fy: number, size: number, scale: number, thick: number): number {
+  const c = size / 2;
+  const w = size * 0.2 * scale;
+  const top = c - size * 0.02 * scale;
+  const bottom = c + size * 0.24 * scale;
+  const body = roundedRectDistance(fx, fy, c - w, top, c + w, bottom, size * 0.05 * scale);
+  const r = w * 0.62;
+  const sy = top - size * 0.02 * scale;
+  let shackle: number;
+  if (fy <= sy) shackle = Math.abs(Math.hypot(fx - c, fy - sy) - r) - thick;
+  else shackle = Math.min(Math.abs(fx - (c - r)), Math.abs(fx - (c + r))) - thick + Math.max(0, fy - top);
+  const keyhole = Math.hypot(fx - c, fy - (top + bottom) / 2) - size * 0.028 * scale;
+  return Math.max(Math.min(body, shackle), -keyhole);
+}
+
 function render(spec: Spec): Buffer {
   const { size } = spec;
   const px = new Uint8Array(size * size * 4);
@@ -119,7 +136,9 @@ function render(spec: Spec): Buffer {
         const i = spec.tile.inset * size;
         col = blend(col, TEAL, coverage(roundedRectDistance(fx, fy, i, i, size - i, size - i, spec.tile.radius * size)));
       }
-      if (fx >= minX && fx <= maxX && fy >= minY && fy <= maxY) {
+      if (LOCK) {
+        col = blend(col, CREAM, coverage(lockDistance(fx, fy, size, spec.markScale, thick)));
+      } else if (fx >= minX && fx <= maxX && fy >= minY && fy <= maxY) {
         let d = Infinity;
         for (const pts of lines) {
           for (let k = 0; k + 3 < pts.length; k += 2) {
@@ -134,7 +153,7 @@ function render(spec: Spec): Buffer {
   return encodePng(size, px);
 }
 
-const out = join(__dirname, '..', 'assets');
+const out = LOCK ? join(__dirname, '..', 'assets', 'calmlock') : join(__dirname, '..', 'assets');
 const files: [string, Spec][] = [
   ['icon.png', { size: 1024, background: TEAL, tile: null, markScale: 1 }],
   ['adaptive-icon.png', { size: 1024, background: CLEAR, tile: null, markScale: 0.72 }],

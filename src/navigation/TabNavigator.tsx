@@ -4,14 +4,16 @@ import { Icon, type IconName } from '../components/Icon';
 import { PracticeScreen } from '../screens/PracticeScreen';
 import { ProgressScreen } from '../screens/ProgressScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import { LockHomeScreen } from '../screens/lock/LockHomeScreen';
 import { TodayScreen } from '../screens/TodayScreen';
+import { isLock } from '../services/variant';
 import { colors, typography } from '../theme';
 import type { TabParamList } from './types';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
 const ICONS: Record<keyof TabParamList, IconName> = {
-  Today: 'today',
+  Today: isLock ? 'lock' : 'today',
   Practice: 'practice',
   Progress: 'progress',
   Settings: 'settings',
@@ -40,7 +42,7 @@ export function TabNavigator({ initialTab }: { initialTab?: keyof TabParamList }
         tabBarIcon: ({ focused }) => <Icon name={ICONS[route.name]} color={focused ? 'primary' : 'inkMuted'} />,
       })}
     >
-      <Tab.Screen name="Today" component={TodayScreen} />
+      <Tab.Screen name="Today" component={isLock ? LockHomeScreen : TodayScreen} />
       <Tab.Screen name="Practice" component={PracticeScreen} />
       <Tab.Screen name="Progress" component={ProgressScreen} />
       <Tab.Screen name="Settings" component={SettingsScreen} />

@@ -5,13 +5,16 @@
   "private": true,
   "scripts": {
     "start": "expo start",
+    "start:lock": "APP_VARIANT=calmlock expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
+    "web:lock": "APP_VARIANT=calmlock expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "verify:engine": "tsx scripts/verify-engine.ts",
-    "export:web": "expo export --platform web"
+    "export:web": "expo export --platform web",
+    "export:web:lock": "APP_VARIANT=calmlock expo export --platform web"
   },
   "dependencies": {
     "@expo-google-fonts/lexend": "^0.4.1",

@@ -1,5 +1,33 @@
-export const ONBOARDING_DEMO_IDS = ['onboarding', 'exam', 'date', 'placement', 'plan'] as const;
-export const APP_DEMO_IDS = ['1', 'today', 'practice', 'progress', 'settings', 'answer', 'explain', 'paywall'] as const;
+export const ONBOARDING_DEMO_IDS = [
+  'onboarding',
+  'exam',
+  'date',
+  'placement',
+  'plan',
+  'lock-welcome',
+  'lock-who',
+  'lock-hours',
+  'lock-mirror',
+  'lock-how',
+  'lock-try',
+  'lock-permission',
+  'lock-apps',
+  'lock-rules',
+] as const;
+export const APP_DEMO_IDS = [
+  '1',
+  'today',
+  'practice',
+  'progress',
+  'settings',
+  'answer',
+  'explain',
+  'paywall',
+  'unlock',
+  'unlock-wrong',
+  'unlock-result',
+  'emergency',
+] as const;
 
 export type DemoId = (typeof ONBOARDING_DEMO_IDS)[number] | (typeof APP_DEMO_IDS)[number];
 

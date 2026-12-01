@@ -23,9 +23,39 @@
         "buildType": "app-bundle"
       },
       "ios": {}
+    },
+    "lock-development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_VARIANT": "calmlock"
+      }
+    },
+    "lock-preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_VARIANT": "calmlock"
+      }
+    },
+    "lock-production": {
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "ios": {},
+      "env": {
+        "APP_VARIANT": "calmlock"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {},
+    "lock-production": {}
   }
 }

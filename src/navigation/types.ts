@@ -1,4 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { ChallengeDemo } from '../screens/lock/UnlockChallenge';
 import type { SessionParams } from '../types';
 
 export type TabParamList = {
@@ -14,6 +15,8 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
   Session: SessionParams;
   EditPlan: { field: EditField };
+  Unlock: { app?: string; seed?: number; demo?: ChallengeDemo } | undefined;
+  LockRules: undefined;
 };
 
 declare global {
