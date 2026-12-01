@@ -39,3 +39,23 @@ Onboarding: `lock-welcome`, `lock-who`, `lock-hours`, `lock-mirror`, `lock-how`,
 App: `today` (Lock Home), `unlock`, `unlock-wrong`, `unlock-result`, `emergency`.
 
 Build and capture: `APP_VARIANT=calmlock npx expo export --platform web --clear`, then `SCREENS=lock-welcome,... node scripts/screenshots.mjs`.
+
+## Paywalls (App Store Tracker, Dec 2026)
+
+Most of the money in this category comes from hard paywalls. Sources: captured paywall screens, App Store listings ("all features require a subscription") and reviews from the last 30 days.
+
+| App | Revenue/mo | Paywall | Plans seen | Evidence |
+|---|---|---|---|---|
+| Opal | ~$600K | **Soft (freemium).** Core blocking is free. Pro unlocks hard mode, custom schedules and resistance levels. Onboarding pushes a trial. | about $20/mo in reviews, annual-first | Listing: "the fun, free Screen Time app". Reviews: "Free with a paid version", "not all necessities are behind the paywall". One review says a reinstall forced a trial. Paywall screen not captured. |
+| BePresent | ~$500K | **Hard, trial-gated.** You must start a 7-day trial to get past onboarding. It used to be free. | $59.99/yr, $3.99 to $7/mo offers | Review, Nov 28: "now it literally forces me to pay for a 7 day free trial in order to proceed". Several reviews complain about being billed $60 for a year when they expected monthly. |
+| SocialLite | ~$200K | **Hard.** The paywall has no close button. | $9.99/mo, $29.99/yr ("SAVE 75%", yearly preselected), no trial shown | Captured paywall. Listing: "All of the above features mentioned require a subscription". Reviews: "obviously not a free app", "uninstalled as soon as it asked for money". |
+| Brainrot | ~$100K | **Hard, with a trial.** A 3-day trial uses a "Continue for free" button and a "we'll remind you before it ends" screen. Closing the paywall shows an exit offer. | $39.99/yr or $8.99/mo; exit offer $24.99/yr ("50% off forever") | Captured trial, paywall and exit-offer screens. Listing: "All features described above require a subscription". |
+| Unrot (earn-your-scroll) | ~$40K | **Hard.** | $69.99/yr or $9.99/week | Captured paywall. Listing: "An active Unrot subscription is required". |
+| ScreenZen | n/a | **Free.** Optional tip of $5, $10 or $20 for "lifetime" support. | tips only | Captured tip screen. |
+| Brick | n/a | **Free app.** It sells a $59 hardware device instead. | hardware | Captured "Shop now / Continue without a Brick" screen. |
+
+What this means for CalmLock:
+- Three of the four apps above $100K/mo require you to pay or start a trial before you can use them. Opal is the only one that is freemium.
+- BePresent switched from free to a forced trial recently, which suggests forcing a trial paid off for them.
+- The 1-star reviews are about surprise annual charges and prices that aren't shown, not about the paywall existing. A trial reminder screen (Brainrot's "we'll remind you" pattern) and clear prices address both.
+- Our audience is teens, and parents often pay. A price shown up front plus a reminder before the trial ends fits that audience and our calm tone.
