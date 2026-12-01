@@ -74,12 +74,14 @@ Apple doesn't let a shield open the parent app directly. The notification is the
 | `com.balkanbit.calmlock.ShieldAction` | `X6WXCL7B9D` |
 | `com.balkanbit.calmlock.ShieldConfiguration` | `2W35R3VLRC` |
 
-The API can't do the rest. It has no App Group endpoint, and `FAMILY_CONTROLS` isn't an accepted `capabilityType`.
+The API can't do the rest. It has no App Group endpoint, and `FAMILY_CONTROLS` isn't an accepted `capabilityType` for writes (it does show up on reads).
 
-1. **Apple Developer portal, team UTVHQM5W5U:** create the App Group `group.com.balkanbit.calmlock` and assign it to all 4 App IDs (App Groups → Configure). Tick **Family Controls (Development)** on all 4.
-2. **Request Family Controls (Distribution)** for each of the 4 bundle IDs: <https://developer.apple.com/contact/request/family-controls-distribution>. Approval takes days to weeks. TestFlight and the App Store won't accept the build without it. **Submitted 2026-12-01, request ID `4S6UABWYNJ`, awaiting Apple.** The form takes one bundle ID per submission, so any of the 4 IDs not covered by that request needs its own submission.
-3. **Until then**, use a dev build with Family Controls (Development): `npx expo install expo-dev-client`, then `APP_VARIANT=calmlock npx expo run:ios --device` on a physical iPhone signed into the team, or an EAS `development` build.
-4. **CI (`calmlock-ios.yml`)** needs changes before it can archive this branch: one distribution profile per target (4 profiles) and per-target `provisioningProfiles` in `exportOptions.plist`. The global `PROVISIONING_PROFILE_SPECIFIER` override must go, because it would apply the app's profile to the extensions. **Don't merge this branch into the CalmLock release path until the Distribution entitlement is approved.** Until then the archive will fail signing.
+Status on 2026-12-01, read back through the API: `FAMILY_CONTROLS` and `APP_GROUPS` are on the app, `.ShieldAction` and `.ShieldConfiguration`. **`.DeviceActivityMonitor` still has no Family Controls.** The API can't show which App Group an ID is assigned to, so that part is unverified.
+
+1. **Apple Developer portal, team UTVHQM5W5U:** create the App Group `group.com.balkanbit.calmlock` and assign it to all 4 App IDs (App Groups → Configure). Tick Family Controls on all 4. Done by the board except Family Controls on `.DeviceActivityMonitor`.
+2. **Family Controls (Distribution):** request `4S6UABWYNJ`, submitted 2026-12-01. **Apple granted it the same day**, at account level ("you can now configure this capability for eligible apps"). On each App ID, choose the Distribution variant of Family Controls.
+3. **Dev build on a physical iPhone:** `npx expo install expo-dev-client`, then `APP_VARIANT=calmlock npx expo run:ios --device` on an iPhone signed into the team, or an EAS `development` build.
+4. **CI (`calmlock-ios.yml`) signs all 4 targets.** `scripts/calmlock-ios-profiles.mjs` checks that every App ID has App Groups and Family Controls. If one is missing, it stops before touching anything and prints which ID needs fixing. It then deletes and recreates one `IOS_APP_STORE` profile per target (`CalmLock App Store`, `CalmLock <Extension> App Store`) with every valid Apple Distribution cert, so the profiles always match the current App ID capabilities. `scripts/calmlock-ios-assign-profiles.mjs` sets manual signing and the matching profile on each Xcode target after prebuild, and `exportOptions.plist` lists all 4. The `CALMLOCK_IOS_DIST_PROVISIONING_PROFILE_BASE64` secret is no longer used. To check the App IDs without creating profiles, run the profiles script with `DRY_RUN=true`.
 
 ## On-device test plan
 
