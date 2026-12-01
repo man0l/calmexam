@@ -60,12 +60,12 @@ function demoProgress(): ProgressState {
   };
 }
 
-function demoUnlock(onboarding: boolean, studyPlan: UnlockState['studyPlan'] = 'offer'): UnlockState {
+function demoUnlock(onboarding: boolean, studyPlan: UnlockState['studyPlan'] = 'offer', free = onboarding): UnlockState {
   const today = todayKey();
   return {
     questionsPerUnlock: 1,
     unlockMinutes: 10,
-    blockedApps: onboarding ? ['Instagram', 'TikTok'] : ['Instagram', 'TikTok', 'YouTube'],
+    blockedApps: free ? ['Instagram'] : ['Instagram', 'TikTok', 'YouTube'],
     audience: 'me',
     dailyHours: 5,
     goalScore: 800,
@@ -92,8 +92,9 @@ export async function applyDemo(): Promise<DemoConfig | null> {
   } else {
     await saveJson(STORAGE_KEYS.profile, demoProfile(true));
     await saveJson(STORAGE_KEYS.progress, demoProgress());
-    await saveJson(STORAGE_KEYS.unlock, demoUnlock(false, config.id === 'lock-plan' ? 'on' : 'offer'));
-    if (isLock && config.id !== 'paywall' && config.id !== 'lock-paused') await saveJson(STORAGE_KEYS.entitlement, { pro: true });
+    const free = config.id === 'paywall' || config.id === 'lock-paused';
+    await saveJson(STORAGE_KEYS.unlock, demoUnlock(false, config.id === 'lock-plan' ? 'on' : 'offer', free));
+    if (isLock && !free) await saveJson(STORAGE_KEYS.entitlement, { pro: true });
   }
   return config;
 }

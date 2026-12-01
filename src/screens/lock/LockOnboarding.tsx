@@ -6,6 +6,7 @@ import { useWeakTopics } from '../../hooks/useWeakTopics';
 import { canBlock, pickBlockedApps, requestScreenTime } from '../../services/blocker';
 import { requestNotifications } from '../../services/notify';
 import { randomSeed } from '../../services/practice';
+import { FREE_APP_LIMIT, unlockMinutesFor } from '../../services/unlock';
 import { useProfile } from '../../store/ProfileContext';
 import { useProgress } from '../../store/ProgressContext';
 import { useSubscription } from '../../store/SubscriptionContext';
@@ -68,6 +69,7 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
   const [seed] = useState(() => fixedSeed ?? randomSeed());
   const [chartWidth, setChartWidth] = useState(CHART_WIDTH);
   const [busy, setBusy] = useState(false);
+  const [overLimit, setOverLimit] = useState(false);
   const index = LOCK_STEPS.indexOf(step);
   const progress = index / (LOCK_STEPS.length - 1);
   const go = (s: LockStep) => setStep(s);
@@ -94,11 +96,13 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
       go('apps');
     });
   };
+  const maxApps = subscribed ? undefined : FREE_APP_LIMIT;
   const confirmApps = () => {
     if (!canBlock) return go('rules');
     native(async () => {
-      const picked = await pickBlockedApps();
-      if (picked) go('rules');
+      const picked = await pickBlockedApps(maxApps);
+      setOverLimit(picked.kind === 'over');
+      if (picked.kind === 'saved' && picked.count > 0) go('rules');
     });
   };
   const privacy = canBlock ? [...PRIVACY, NOTIFY_POINT] : PRIVACY;
@@ -312,9 +316,17 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
         >
           <NightHeading
             title={teen ? 'Which apps pull them in?' : 'Which apps pull you in?'}
-            subtitle={canBlock ? 'Pick them here, then confirm in Apple’s list.' : 'These are the apps CalmLock will lock.'}
+            subtitle={appsSubtitle(canBlock, !!maxApps)}
           />
-          <AppGrid selected={state.blockedApps} onChange={(blockedApps) => update({ blockedApps })} />
+          <AppGrid selected={state.blockedApps} max={maxApps} onChange={(blockedApps) => update({ blockedApps })} />
+          {overLimit && !subscribed ? (
+            <NightCard style={styles.notice}>
+              <Txt variant="small" style={{ color: night.muted }}>
+                Free locks one app. Tick a single app in Apple’s list, or start Pro to lock them all.
+              </Txt>
+              <NightButton testID="apps-pro" variant="link" label="See Pro" onPress={openPaywall} />
+            </NightCard>
+          ) : null}
         </NightShell>
       );
     case 'rules':
@@ -330,7 +342,7 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
           <NightRules
             app={app}
             questions={state.questionsPerUnlock}
-            minutes={state.unlockMinutes}
+            minutes={unlockMinutesFor(subscribed, state.unlockMinutes)}
             pro={subscribed}
             onQuestions={(questionsPerUnlock) => update({ questionsPerUnlock })}
             onMinutes={(unlockMinutes) => update({ unlockMinutes })}
@@ -339,6 +351,11 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
         </NightShell>
       );
   }
+}
+
+function appsSubtitle(native: boolean, free: boolean): string {
+  if (free) return native ? 'Free locks one app. Pick it here, then tick it in Apple’s list.' : 'Free locks one app. Pro locks them all.';
+  return native ? 'Pick them here, then confirm in Apple’s list.' : 'These are the apps CalmLock will lock.';
 }
 
 function Badge({ icon }: { icon: IconName }) {
@@ -432,5 +449,6 @@ const styles = StyleSheet.create({
   howMinutes: { backgroundColor: colors.mint, borderRadius: radii.chip, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   mock: { marginTop: spacing.sm, marginBottom: spacing.huge + spacing.xl },
   privacy: { gap: spacing.md },
+  notice: { gap: spacing.sm, marginTop: spacing.lg },
   point: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
 });

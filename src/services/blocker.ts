@@ -1,3 +1,5 @@
+import type { PickResult } from './blockerCommon';
+
 export const canBlock = false;
 
 export async function requestScreenTime(): Promise<boolean> {
@@ -8,8 +10,8 @@ export async function hasScreenTime(): Promise<boolean> {
   return false;
 }
 
-export async function pickBlockedApps(): Promise<number | null> {
-  return null;
+export async function pickBlockedApps(_maxApps?: number): Promise<PickResult> {
+  return { kind: 'cancelled' };
 }
 
 export function blockedCount(): number {

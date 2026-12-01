@@ -2,6 +2,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StyleSheet, View } from 'react-native';
 import { Txt } from '../../components/Txt';
 import type { RootStackParamList } from '../../navigation/types';
+import { FREE_APP_LIMIT, unlockMinutesFor } from '../../services/unlock';
 import { useSubscription } from '../../store/SubscriptionContext';
 import { useUnlock } from '../../store/UnlockContext';
 import { night, spacing } from '../../theme';
@@ -19,7 +20,7 @@ export function LockRulesScreen({ navigation }: Props) {
       <NightRules
         app={state.blockedApps[0] ?? 'Instagram'}
         questions={state.questionsPerUnlock}
-        minutes={state.unlockMinutes}
+        minutes={unlockMinutesFor(subscribed, state.unlockMinutes)}
         pro={subscribed}
         onQuestions={(questionsPerUnlock) => update({ questionsPerUnlock })}
         onMinutes={(unlockMinutes) => update({ unlockMinutes })}
@@ -29,7 +30,17 @@ export function LockRulesScreen({ navigation }: Props) {
         <Txt variant="h3" style={{ color: night.white }}>
           Locked apps
         </Txt>
-        <AppGrid selected={state.blockedApps} onChange={(blockedApps) => update({ blockedApps })} />
+        {!subscribed ? (
+          <Txt variant="small" style={{ color: night.faint }}>
+            Free locks one app. Pro locks them all.
+          </Txt>
+        ) : null}
+        <AppGrid
+          selected={state.blockedApps}
+          max={subscribed ? undefined : FREE_APP_LIMIT}
+          onChange={(blockedApps) => update({ blockedApps })}
+          onFull={openPaywall}
+        />
       </View>
     </NightShell>
   );

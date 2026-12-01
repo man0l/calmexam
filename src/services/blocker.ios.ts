@@ -9,6 +9,7 @@ import {
   setBlockConfiguration,
   temporaryUnlock,
 } from 'expo-app-blocker';
+import type { PickResult } from './blockerCommon';
 import { isLock } from './variant';
 
 export const canBlock = isLock;
@@ -31,14 +32,16 @@ export async function hasScreenTime(): Promise<boolean> {
   }
 }
 
-export async function pickBlockedApps(): Promise<number | null> {
-  if (!canBlock) return null;
+export async function pickBlockedApps(maxApps?: number): Promise<PickResult> {
+  if (!canBlock) return { kind: 'cancelled' };
   try {
     const items = (await presentFamilyActivityPicker()).filter((i) => i.type === 'app' || i.type === 'category');
+    const onlyApps = items.every((i) => i.type === 'app');
+    if (maxApps !== undefined && (items.length > maxApps || !onlyApps)) return { kind: 'over', count: items.length };
     await setBlockConfiguration({ blockedItems: items, isActive: items.length > 0 });
-    return items.length;
+    return { kind: 'saved', count: items.length };
   } catch {
-    return null;
+    return { kind: 'cancelled' };
   }
 }
 

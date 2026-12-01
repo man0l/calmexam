@@ -9,8 +9,20 @@ import { NightCard } from './Night';
 
 export const COMMON_APPS = ['Instagram', 'TikTok', 'YouTube', 'Snapchat', 'X', 'Reddit', 'Facebook', 'Netflix', 'Games'];
 
-export function AppGrid({ selected, onChange }: { selected: string[]; onChange: (apps: string[]) => void }) {
-  const toggle = (app: string) => onChange(selected.includes(app) ? selected.filter((a) => a !== app) : [...selected, app]);
+interface AppGridProps {
+  selected: string[];
+  max?: number;
+  onChange: (apps: string[]) => void;
+  onFull?: () => void;
+}
+
+export function AppGrid({ selected, max, onChange, onFull }: AppGridProps) {
+  const toggle = (app: string) => {
+    if (selected.includes(app)) return onChange(selected.filter((a) => a !== app));
+    if (max === undefined || selected.length < max) return onChange([...selected, app]);
+    if (onFull) return onFull();
+    onChange([...selected.slice(selected.length - max + 1), app]);
+  };
   return (
     <View style={styles.grid}>
       {COMMON_APPS.map((app) => {

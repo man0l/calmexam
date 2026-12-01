@@ -6,6 +6,7 @@ import { addDays, formatShort, todayKey } from '../../services/dates';
 import { PRIVACY_URL, TERMS_URL } from '../../services/legal';
 import { scheduleTrialReminder } from '../../services/notify';
 import { perMonthLabel, TRIAL_DAYS } from '../../services/purchaseCommon';
+import { FREE_UNLOCK_MINUTES } from '../../services/unlock';
 import { useSubscription } from '../../store/SubscriptionContext';
 import { useUnlock } from '../../store/UnlockContext';
 import { colors, layout, night, radii, spacing } from '../../theme';
@@ -27,7 +28,7 @@ function savings(plans: PlanOption[]): number | null {
 function steps(plan: PlanOption, app: string): { icon: IconName; title: string; body: string }[] {
   const today = todayKey();
   return [
-    { icon: 'lock', title: 'Today', body: `${app} locks. Every unlock is one real SAT question.` },
+    { icon: 'lock', title: 'Today', body: `Lock ${app} and every other app that pulls you in. Pick 5, 10 or 15 minutes per unlock.` },
     { icon: 'calendar', title: formatShort(addDays(today, LAST_FREE_DAY)), body: `Still free. Cancel in ${STORE} settings in two taps.` },
     {
       icon: 'card',
@@ -157,7 +158,7 @@ export function LockPaywall() {
       </View>
 
       <Txt variant="caption" align="center" style={[styles.note, { color: night.faint }]}>
-        Not now? Practice questions stay free. Locking apps needs the trial or Pro.
+        {`Not now? CalmLock stays free for one app at ${FREE_UNLOCK_MINUTES} minutes.`}
       </Txt>
       {message ? (
         <Txt variant="small" align="center" style={[styles.note, { color: night.muted }]}>
