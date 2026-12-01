@@ -1,27 +1,34 @@
 import { EXAMS } from '../../../src/engine';
-import { HUB_COPY } from '../content';
-import { CONTACT, hubPath } from '../site';
+import { hubCopy } from '../content';
+import { localized, t } from '../i18n';
+import { CONTACT, hubPath, lp } from '../site';
 import { page } from './layout';
 import { esc } from './util';
 
-const UPDATED = '26 November 2026';
+interface LegalDoc {
+  title: string;
+  description: string;
+  h1: string;
+  html: string;
+}
 
-function legal(path: string, title: string, description: string, h1: string, html: string): string {
+function legal(path: string, en: LegalDoc): string {
+  const c = localized(`legal:${path.slice(1)}`, en);
   return page({
     path,
-    title,
-    description,
-    body: `<section><div class="wrap narrow prose"><h1>${esc(h1)}</h1><p class="faint">Last updated ${UPDATED}</p>${html}</div></section>`,
+    key: `legal:${path.slice(1)}`,
+    title: c.title,
+    description: c.description,
+    body: `<section><div class="wrap narrow prose"><h1>${esc(c.h1)}</h1><p class="faint">${esc(t('legal.updated', { date: t('legal.date') }))}</p>${c.html}</div></section>`,
   });
 }
 
 export function privacyPage(): string {
-  return legal(
-    '/privacy',
-    'Privacy Policy | CalmExam',
-    'How CalmExam handles your data in the app and on calmexam.com: no account, no ads, no selling, subscriptions handled by the app stores and RevenueCat, install attribution by AppsFlyer, AI explanations processed on Cloudflare Workers AI.',
-    'Privacy policy',
-    `<p>This policy covers the CalmExam app for iOS and Android, calmexam.com and its API. We keep it short and honest, and we collect as little as we can.</p>
+  return legal('/privacy', {
+    title: 'Privacy Policy | CalmExam',
+    description: 'How CalmExam handles your data in the app and on calmexam.com: no account, no ads, no selling, subscriptions handled by the app stores and RevenueCat, install attribution by AppsFlyer, AI explanations processed on Cloudflare Workers AI.',
+    h1: 'Privacy policy',
+    html: `<p>This policy covers the CalmExam app for iOS and Android, calmexam.com and its API. We keep it short and honest, and we collect as little as we can.</p>
 <h2>The CalmExam app</h2>
 <p>The app works without an account. Your exam choice, exam date, study plan, practice history and answers are stored only on your device. They are not sent to us, and deleting the app deletes them.</p>
 <p>The app shows no ads, and we never sell your data. To learn which of our own ads, links or app store listings brought you to the app, we use install attribution, described below.</p>
@@ -48,16 +55,15 @@ export function privacyPage(): string {
 <p>If this policy changes, we will update this page and the date above.</p>
 <h2>Contact</h2>
 <p><a href="mailto:${CONTACT}">${CONTACT}</a></p>`,
-  );
+  });
 }
 
 export function termsPage(): string {
-  return legal(
-    '/terms',
-    'Terms of Use | CalmExam',
-    'The terms for using the CalmExam app, CalmExam Pro subscriptions and calmexam.com.',
-    'Terms of use',
-    `<p>By using the CalmExam app or calmexam.com you agree to these terms.</p>
+  return legal('/terms', {
+    title: 'Terms of Use | CalmExam',
+    description: 'The terms for using the CalmExam app, CalmExam Pro subscriptions and calmexam.com.',
+    h1: 'Terms of use',
+    html: `<p>By using the CalmExam app or calmexam.com you agree to these terms.</p>
 <h2>The service</h2>
 <p>CalmExam provides free, original math practice problems for SAT Math, AP Calculus AB and A-Level Maths, with answers and steps produced by our problem generator, and optional AI-written explanations of mistakes. You may use the practice for personal study, and teachers may use it with their students. Practice in the app is free and unlimited.</p>
 <h2>CalmExam Pro</h2>
@@ -73,18 +79,18 @@ export function termsPage(): string {
 <p>The app and site design, text and problem generator are owned by CalmExam. The service is provided "as is" without warranties, to the extent permitted by law.</p>
 <h2>Contact</h2>
 <p><a href="mailto:${CONTACT}">${CONTACT}</a></p>`,
-  );
+  });
 }
 
 export function notFoundPage(): string {
-  const links = EXAMS.map((e) => `<li><a href="${hubPath(e.id)}">${esc(HUB_COPY[e.id].h1)}</a></li>`).join('');
+  const links = EXAMS.map((e) => `<li><a href="${lp(hubPath(e.id))}">${esc(hubCopy(e.id).h1)}</a></li>`).join('');
   return page({
     path: '/404',
-    title: 'Page not found | CalmExam',
-    description: 'This page does not exist.',
+    title: t('nf.title'),
+    description: t('nf.desc'),
     noindex: true,
-    body: `<section><div class="wrap narrow"><h1>This page took a wrong turn</h1>
-<p class="lead">The page you're looking for doesn't exist. Here are some calm places to continue:</p>
-<ul>${links}<li><a href="/">CalmExam home</a></li></ul></div></section>`,
+    body: `<section><div class="wrap narrow"><h1>${esc(t('nf.h1'))}</h1>
+<p class="lead">${esc(t('nf.lead'))}</p>
+<ul>${links}<li><a href="${lp('/')}">${esc(t('nav.home'))}</a></li></ul></div></section>`,
   });
 }

@@ -1,6 +1,7 @@
 import { Problem, getExam, getTopic } from '../../../src/engine';
 import { HUB_COPY } from '../content';
-import { hubPath, topicPath } from '../site';
+import { t } from '../i18n';
+import { hubPath, lp, topicPath } from '../site';
 import { badges, page } from './layout';
 import { problemHtml } from './practice';
 import { esc } from './util';
@@ -19,26 +20,26 @@ export function challengePage(p: Problem): string {
   const topic = getTopic(p.topicId);
   const c = HUB_COPY[exam.id];
   const path = challengePath(p);
-  const more = topic ? topicPath(topic) : hubPath(exam.id);
-  const title = `Can you solve this ${exam.name} problem?`;
+  const more = lp(topic ? topicPath(topic) : hubPath(exam.id));
+  const title = t('ch.title', { exam: exam.name });
   const body = `<div class="wrap narrow">
 <div class="pagehead">
 <h1>${esc(title)}</h1>
-<p class="lead">Someone sent you one verified ${esc(topic?.name.toLowerCase() ?? 'math')} question. Pick an answer, then check the steps.</p>
+<p class="lead">${esc(t('ch.lead', { topic: topic?.name.toLowerCase() ?? t('ch.math') }))}</p>
 </div>
 <div data-practice data-exam="${esc(exam.id)}" data-count="1">
 <ol class="problems">${problemHtml(p, 0)}</ol>
 </div>
 <div class="setbar" style="margin-top:20px">
-<a class="btn" href="${more}">Try 10 more like it</a>
-<button type="button" class="btn ghost sm" data-share data-url="${esc(path)}" data-text="${esc(`Can you solve this ${exam.shortName} question? Every answer on CalmExam is verified.`)}">Send it to a friend</button>
+<a class="btn" href="${more}">${esc(t('ch.more'))}</a>
+<button type="button" class="btn ghost sm" data-share data-url="${esc(path)}" data-text="${esc(t('ch.share', { exam: exam.shortName }))}">${esc(t('ch.send'))}</button>
 </div>
 <p class="muted" data-share-msg aria-live="polite"></p>
 <div class="card" style="margin-top:32px">
-<h2 style="margin-top:0">One problem a night adds up</h2>
-<p class="muted">The CalmExam app finds your weakest ${esc(c.topicNoun)} topics and builds a short daily plan around your exam date. Practice is free and unlimited.</p>
+<h2 style="margin-top:0">${esc(t('ch.h2'))}</h2>
+<p class="muted">${esc(t('ch.pitch', { noun: c.topicNoun }))}</p>
 ${badges()}
 </div>
 </div>`;
-  return page({ path, title: `${title} | CalmExam`, description: `A verified ${exam.name} practice question: ${topic?.name ?? exam.name}. Solve it, then see the steps.`, body, noindex: true });
+  return page({ path, title: `${title} | CalmExam`, description: t('ch.desc', { exam: exam.name, topic: topic?.name ?? exam.name }), body, noindex: true });
 }

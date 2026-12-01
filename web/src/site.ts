@@ -1,12 +1,22 @@
 import { EXAMS, ExamId, Exam, Topic, TOPICS, getExam } from '../../src/engine';
-import { LANDINGS, Landing } from './landing';
+import { locale, localizePath } from './i18n';
+import { LANDINGS, Landing, findLanding } from './landing';
 
-export { findLanding } from './landing';
+export { findLanding };
 
 export const ORIGIN = 'https://calmexam.com';
 export const CONTACT = 'hello@calmexam.com';
 export const APP_STORE_ID = '6836514358';
-export const APP_STORE_URL = `https://apps.apple.com/app/calmexam/id${APP_STORE_ID}`;
+
+export function appStoreUrl(): string {
+  const cc = locale().storefront;
+  return `https://apps.apple.com/${cc ? cc + '/' : ''}app/calmexam/id${APP_STORE_ID}`;
+}
+
+/** Internal href in the active locale: '/privacy' becomes '/ar/privacy' on Arabic pages, English is unchanged. */
+export function lp(path: string): string {
+  return localizePath(path, locale());
+}
 
 export const EXAM_PREFIX: Record<ExamId, string> = {
   sat: 'sat-math',
@@ -14,6 +24,7 @@ export const EXAM_PREFIX: Record<ExamId, string> = {
   'a-level': 'a-level-maths',
 };
 
+/** Canonical (English, unprefixed) paths. Wrap with lp() when emitting an href. */
 export function hubPath(exam: ExamId): string {
   return '/' + getExam(exam).hubSlug;
 }
@@ -41,6 +52,19 @@ export function landingPath(l: Landing): string {
 
 export function landingFor(exam: ExamId): Landing[] {
   return LANDINGS.filter((l) => l.exam === exam);
+}
+
+/** Page key used by the i18n layer (see CONTENT in i18n/index.ts). */
+export function pageKey(path: string): string | undefined {
+  if (path === '/') return 'home';
+  if (path === '/privacy' || path === '/terms') return `legal:${path.slice(1)}`;
+  const hub = findHub(path);
+  if (hub) return `hub:${hub.id}`;
+  const landing = findLanding(path);
+  if (landing) return `landing:${landing.slug}`;
+  const topic = findTopic(path);
+  if (topic) return `topic:${topic.id}`;
+  return undefined;
 }
 
 export function allPaths(): string[] {

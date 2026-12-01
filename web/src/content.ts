@@ -184,6 +184,12 @@ export const HUB_COPY: Record<ExamId, HubCopy> = {
   },
 };
 
+import { localized } from './i18n';
+
+export function hubCopy(id: ExamId): HubCopy {
+  return localized(`hub:${id}`, HUB_COPY[id]);
+}
+
 export const BRAND = 'CalmExam Math Practice';
 
 /** Content last changed (sitemap lastmod). Bump when page copy or the question bank changes. */
