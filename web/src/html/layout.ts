@@ -1,6 +1,6 @@
 import { EXAMS, TOPICS } from '../../../src/engine';
 import { LOCALES, hasMessage, hreflangAlternates, isProd, isPublished, locale, t } from '../i18n';
-import { APP_STORE_ID, CONTACT, ORIGIN, appStoreUrl, hubPath, landingFor, landingPath, lp, topicPath } from '../site';
+import { APP_STORE_ID, CONTACT, ORIGIN, appStoreUrl, hubPath, landingFor, landingPath, lp, playStoreUrl, topicPath } from '../site';
 import { clientJs } from './client';
 import { hasOg, ogPath } from './screens';
 import { CSS } from './styles';
@@ -126,7 +126,7 @@ function footer(path: string, key?: string): string {
 <div><a class="brand" href="${lp('/')}">${LOGO_SVG}<span>CalmExam</span></a>
 <p style="margin-top:12px">${esc(t('foot.tagline'))}</p>
 ${switcher(path, key, 'foot')}
-<ul><li><a href="${appStoreUrl()}" rel="noopener">${esc(t('foot.download'))}</a></li><li><a href="${lp('/')}#join">${esc(t('foot.waitlist'))}</a></li><li><a href="${lp('/privacy')}">${esc(t('foot.privacy'))}</a></li><li><a href="${lp('/terms')}">${esc(t('foot.terms'))}</a></li><li><a href="mailto:${CONTACT}">${CONTACT}</a></li></ul></div>
+<ul><li><a href="${appStoreUrl()}" rel="noopener">${esc(t('foot.download'))}</a></li><li><a href="${esc(playStoreUrl())}" rel="noopener">${esc(t('foot.play'))}</a></li><li><a href="${lp('/privacy')}">${esc(t('foot.privacy'))}</a></li><li><a href="${lp('/terms')}">${esc(t('foot.terms'))}</a></li><li><a href="mailto:${CONTACT}">${CONTACT}</a></li></ul></div>
 ${examCols}
 </div>
 <p class="legal">${esc(t('foot.legal', { year: new Date().getUTCFullYear() }))}</p>
@@ -143,31 +143,8 @@ export function badges(): string {
 <p class="soon">${t('badges.soon')}</p>
 <div class="row">
 <a href="${appStoreUrl()}" rel="noopener" aria-label="${esc(t('badges.appStoreLabel'))}"><img class="apple" src="${badge}" width="${BADGE_WIDTH[loc.code] ?? 120}" height="40" alt="${esc(t('badges.appStoreAlt'))}"></a>
-<a href="${lp('/')}#join" aria-label="${esc(t('badges.googleLabel'))}"><img class="google" src="/assets/badges/google-play-badge.png" width="154" height="60" alt="${esc(t('badges.googleAlt'))}"></a>
+<a href="${esc(playStoreUrl())}" rel="noopener" aria-label="${esc(t('badges.googleLabel'))}"><img class="google" src="/assets/badges/google-play-badge.png" width="154" height="60" alt="${esc(t('badges.googleAlt'))}"></a>
 </div></div>`;
-}
-
-export function waitlistForm(id: string, source: string, state?: 'joined' | 'error' | 'server'): string {
-  const notice =
-    state === 'joined'
-      ? `<p class="thanks" role="status">${esc(t('wl.joined'))}</p>`
-      : state === 'error'
-        ? `<p class="thanks err" role="alert">${esc(t('wl.badEmail'))}</p>`
-        : state === 'server'
-          ? `<p class="thanks err" role="alert">${esc(t('wl.server'))}</p>`
-          : '';
-  return `${notice}<form class="wl" data-wl method="post" action="/api/waitlist" aria-label="${esc(t('wl.aria'))}">
-<input type="hidden" name="source" value="${esc(source)}">
-<div class="field"><label for="${id}-email">${esc(t('wl.email'))}</label><input id="${id}-email" type="email" name="email" dir="ltr" required maxlength="254" autocomplete="email" placeholder="you@example.com"></div>
-<div class="row2">
-<div class="field"><label for="${id}-exam">${esc(t('wl.exam'))}</label><select id="${id}-exam" name="exam">
-<option value="sat">${esc(t('wl.sat'))}</option><option value="ap-calc-ab">${esc(t('wl.ap'))}</option><option value="a-level">${esc(t('wl.alevel'))}</option><option value="other">${esc(t('wl.other'))}</option></select></div>
-<input type="hidden" name="platform" value="android">
-</div>
-<button class="btn" type="submit">${esc(t('wl.submit'))}</button>
-<p class="msg" aria-live="polite"></p>
-<p class="faint" style="margin:0">${esc(t('wl.fine'))} <a href="${lp('/privacy')}">${esc(t('foot.privacy'))}</a></p>
-</form>`;
 }
 
 export interface Faq {
@@ -199,13 +176,12 @@ export function breadcrumbLd(items: { name: string; path: string }[]) {
   };
 }
 
-export function ctaSection(source: string, title = t('cta.title')): string {
+export function ctaSection(title = t('cta.title')): string {
   return `<section class="cta band" aria-labelledby="cta-h"><div class="wrap narrow">
 <h2 id="cta-h">${esc(title)}</h2>
 <p class="lead" style="margin:0 auto 28px">${esc(t('cta.lead'))}</p>
 <div class="card" style="max-width:600px;margin:0 auto;color:var(--ink)">
 ${badges()}
-${waitlistForm('cta', source)}
 </div>
 </div></section>`;
 }

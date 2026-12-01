@@ -1,5 +1,4 @@
 // The only JavaScript the site ships: a small inline script (no framework, no bundle).
-// - waitlist forms: fetch JSON POST, inline success message (forms still work without JS)
 // - practice problems: check answer in the browser, reveal verified answer/steps/pitfalls,
 //   "Explain my mistake" -> POST /api/explain, "New set" -> GET /api/problems
 // Markup produced by renderProblem() here must mirror problemHtml() in practice.ts.
@@ -11,18 +10,6 @@ const js = String.raw`
 var d=document,L="ABCD";
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function post(u,b){return fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){j._s=r.status;return j})})}
-d.querySelectorAll("form[data-wl]").forEach(function(f){
-  f.addEventListener("submit",function(e){
-    e.preventDefault();
-    var m=f.querySelector(".msg"),b=f.querySelector("button[type=submit]"),fd=new FormData(f),o={};
-    fd.forEach(function(v,k){o[k]=String(v)});
-    m.className="msg";m.textContent=T.joining;b.disabled=true;
-    post("/api/waitlist",o).then(function(j){
-      if(j.ok){m.className="msg ok";m.textContent=j.already?T.already:T.joined;f.reset()}
-      else{m.className="msg err";m.textContent=j.error==="invalid_email"?T.invalid:T.wrong}
-    }).catch(function(){m.className="msg err";m.textContent=T.network}).then(function(){b.disabled=false});
-  });
-});
 function renderProblem(p,i,names){
   var h='<li class="problem" data-id="'+esc(p.id)+'" data-answer="'+p.answerIndex+'">'
   +'<p class="pmeta"><span>'+T.question.replace("{n}",i+1)+'</span><span aria-hidden="true">·</span><span>'+esc(names[p.topicId]||"")+'</span><span class="lvl">'+["",T.warm,T.core,T.stretch][p.difficulty]+'</span>'+(p.style==="frq"?'<span class="lvl">'+T.frq+'</span>':'')+'</p>'
@@ -110,7 +97,6 @@ export function clientJs(): string {
   const hit = cache.get(key);
   if (hit) return hit;
   const T = {
-    joining: t('js.joining'), already: t('js.already'), joined: t('wl.joined'), invalid: t('js.invalid'), wrong: t('js.wrong'), network: t('js.network'),
     question: t('q.question'), warm: t('q.warm'), core: t('q.core'), stretch: t('q.stretch'), frq: t('q.frq'), choices: t('q.choices'),
     show: t('q.show'), verified: t('q.verified'), pitfalls: t('q.pitfalls'), explain: t('q.explain'),
     score: t('js.score'), count: t('js.count'), copied: t('js.copied'), correct: t('js.correct'), wrongAns: t('js.wrongAns'),

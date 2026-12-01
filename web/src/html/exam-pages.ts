@@ -94,7 +94,7 @@ ${c.about.p.map((p) => `<p>${esc(p)}</p>`).join('')}
 <p class="muted">${esc(t('ex.morePractice'))} ${otherExams(exam)}</p>
 </div></section>
 ${faqSection(c.faqs, t('ex.faq', { name: exam.name }))}
-${ctaSection(path)}`;
+${ctaSection()}`;
   return page({
     path,
     key: `hub:${exam.id}`,
@@ -157,7 +157,7 @@ ${mistakes}
 ${topicLinks(siblings, noun)}
 </div></section>
 ${faqSection(faqs, t('ex.topicFaq', { topic: topic.name, noun }))}
-${ctaSection(path)}`;
+${ctaSection()}`;
   return page({
     path,
     key: `topic:${topic.id}`,

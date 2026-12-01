@@ -67,7 +67,6 @@ section{padding:56px 0}
 .badges a{display:inline-block;border-radius:10px;line-height:0}
 .badges .apple{height:40px;width:auto;margin:10px}
 .badges .google{height:59.5px;width:auto}
-form.wl{display:grid;gap:14px;margin-top:28px;max-width:520px}
 .field label,.field legend{display:block;font:600 14px var(--sans);margin-bottom:6px;color:var(--ink);padding:0}
 .field input[type=email],.field select{width:100%;height:52px;border:1.5px solid var(--border);border-radius:14px;background:var(--surface);
 color:var(--ink);font:400 17px var(--sans);padding:0 14px}
@@ -86,8 +85,6 @@ fieldset.seg{border:0;padding:0;margin:0;min-width:0}
 .msg{margin:0;font-weight:600}
 .msg:empty{position:absolute}
 .msg.ok{color:var(--oktext)}.msg.err{color:var(--badtext)}
-.thanks{background:var(--oksoft);color:#25603D;border-radius:16px;padding:14px 18px;font-weight:600;margin-top:20px}
-.thanks.err{background:var(--badsoft);color:#8E3E2C}
 .steps3{counter-reset:s}
 .steps3 .card{position:relative;padding-top:64px}
 .steps3 .card::before{counter-increment:s;content:counter(s);position:absolute;top:22px;inset-inline-start:24px;width:30px;height:30px;border-radius:999px;
@@ -198,7 +195,7 @@ details.sol summary{cursor:pointer;color:var(--primary);font-weight:600;min-heig
 .faq details p{padding-inline-start:28px}
 .faq details p{color:var(--muted)}
 .prose h2{font-size:28px;margin-top:1.6em}.prose ul{padding-inline-start:22px}
-.cta{text-align:center}.cta form.wl{margin-inline:auto;text-align:start}
+.cta{text-align:center}
 .cta .badges .row,.cta .badges .soon{justify-content:center}
 footer.foot{border-top:1.5px solid var(--border);padding:48px 0 32px;font-size:15px;color:var(--muted)}
 footer.foot .cols{display:grid;gap:28px}

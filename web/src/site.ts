@@ -13,6 +13,13 @@ export function appStoreUrl(): string {
   return `https://apps.apple.com/${cc ? cc + '/' : ''}app/calmexam/id${APP_STORE_ID}`;
 }
 
+export const PLAY_PACKAGE = 'com.balkanbit.calmexam';
+
+export function playStoreUrl(): string {
+  const loc = locale();
+  return `https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}${loc.code === 'en' ? '' : '&hl=' + loc.lang}`;
+}
+
 /** Internal href in the active locale: '/privacy' becomes '/ar/privacy' on Arabic pages, English is unchanged. */
 export function lp(path: string): string {
   return localizePath(path, locale());

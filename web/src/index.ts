@@ -188,11 +188,8 @@ function route(path: string, url: URL, loc: LocaleDef): Response {
   // Site-wide files and static assets exist once, at the root; a locale prefix on them is a 404.
   if (loc.prefix && (SITE_FILES.has(path) || path.startsWith('/assets/') || path.startsWith('/screens/'))) return html(notFoundPage(), 404);
   switch (path) {
-    case '/': {
-      const err = url.searchParams.get('error');
-      const state = url.searchParams.get('joined') === '1' ? 'joined' : err === 'server' ? 'server' : err ? 'error' : undefined;
-      return html(homePage(daySeed(), state));
-    }
+    case '/':
+      return html(homePage(daySeed()));
     case '/privacy':
       return html(privacyPage());
     case '/terms':
