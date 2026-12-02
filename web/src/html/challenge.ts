@@ -1,5 +1,5 @@
 import { Problem, getExam, getTopic } from '../../../src/engine';
-import { HUB_COPY } from '../content';
+import { hubCopy } from '../content';
 import { t } from '../i18n';
 import { hubPath, lp, topicPath } from '../site';
 import { badges, page } from './layout';
@@ -18,7 +18,7 @@ export function parseChallenge(path: string): { templateId: string; seed: number
 export function challengePage(p: Problem): string {
   const exam = getExam(p.exam);
   const topic = getTopic(p.topicId);
-  const c = HUB_COPY[exam.id];
+  const c = hubCopy(exam.id);
   const path = challengePath(p);
   const more = lp(topic ? topicPath(topic) : hubPath(exam.id));
   const title = t('ch.title', { exam: exam.name });

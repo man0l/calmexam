@@ -119,7 +119,7 @@ export function topicPage(topic: Topic, seed: number): string {
   const copy = localized(`topic:${topic.id}`, TOPIC_COPY[topic.id] ?? ({} as NonNullable<(typeof TOPIC_COPY)[string]>));
   const hasCopy = !!TOPIC_COPY[topic.id];
   const noun = c.topicNoun;
-  const Noun = noun.replace(/\b\w/g, (ch) => ch.toUpperCase());
+  const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
   const vars = { exam: exam.name, topic: topic.name, noun };
   const h1 = t('ex.topicH1', vars);
   const { html: practice, core } = practicePair({
