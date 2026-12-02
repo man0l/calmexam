@@ -15,7 +15,7 @@ import { landingPage } from './html/landing';
 import { homePage } from './html/home';
 import { LOCALES, LocaleDef, hreflangAlternates, isPublished, localizePath, locale, setRequestContext, splitLocale, t } from './i18n';
 import { INDIESTACK_ORIGIN, INDIESTACK_SITE, LOGO_SVG } from './html/layout';
-import { notFoundPage, privacyPage, termsPage } from './html/legal';
+import { calmlockPage, notFoundPage, privacyPage, termsPage } from './html/legal';
 import { hasOg, hasScreenPng } from './html/screens';
 import { RAW_BASE, activeManifest, loadManifest, setActiveManifest } from './manifest';
 import { CONTENT_UPDATED } from './content';
@@ -194,6 +194,8 @@ function route(path: string, url: URL, loc: LocaleDef): Response {
       return html(privacyPage());
     case '/terms':
       return html(termsPage());
+    case '/calmlock':
+      return html(calmlockPage());
     case '/robots.txt':
       return text(ROBOTS, 'text/plain');
     case '/sitemap.xml':
