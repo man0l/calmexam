@@ -1,5 +1,5 @@
 import type { PlanId, PlanOption } from '../types';
-import { DEFAULT_PLANS, ENTITLEMENT_ID, type PurchaseResult } from './purchaseCommon';
+import { DEFAULT_PLANS, ENTITLEMENT_ID, type FunnelAttributes, type PurchaseResult } from './purchaseCommon';
 
 export { ENTITLEMENT_ID };
 export type { PurchaseResult };
@@ -42,3 +42,7 @@ export async function presentCustomerCenter(): Promise<void> {
     window.open('https://apps.apple.com/account/subscriptions', '_blank', 'noopener,noreferrer');
   }
 }
+
+export async function trackPaywallImpression(): Promise<void> {}
+
+export async function setFunnelAttributes(_attrs: FunnelAttributes): Promise<void> {}

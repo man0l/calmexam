@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { DEFAULT_PLANS } from '../services/purchaseCommon';
+import { DEFAULT_PLANS, type PaywallSource } from '../services/purchaseCommon';
 import {
   addProListener,
   configurePurchases,
@@ -7,6 +7,8 @@ import {
   fetchPlans,
   purchasePlan,
   restorePurchases,
+  setFunnelAttributes,
+  trackPaywallImpression,
 } from '../services/purchases';
 import { loadJson, saveJson, STORAGE_KEYS } from '../services/storage';
 import type { PlanId, PlanOption } from '../types';
@@ -18,9 +20,9 @@ interface SubscriptionValue {
   paywallVisible: boolean;
   purchasing: boolean;
   message: string | null;
-  subscribe: (plan: PlanId) => Promise<void>;
+  subscribe: (plan: PlanId) => Promise<boolean>;
   restore: () => Promise<void>;
-  openPaywall: () => void;
+  openPaywall: (source: PaywallSource) => void;
   dismissPaywall: () => void;
   clearMessage: () => void;
 }
@@ -37,6 +39,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
 
   const apply = useCallback((pro: boolean) => {
     setSubscribed(pro);
+    if (pro) setPaywallVisible(false);
     void saveJson(STORAGE_KEYS.entitlement, { pro });
   }, []);
 
@@ -68,12 +71,16 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       setPurchasing(true);
       try {
         const result = await purchasePlan(plan);
+        if (result.pro) void setFunnelAttributes({ paywall_outcome: 'purchased' });
+        else if (result.cancelled) void setFunnelAttributes({ paywall_outcome: 'checkout_cancelled' });
+        else if (result.error) void setFunnelAttributes({ paywall_outcome: 'checkout_failed' });
         if (result.pro) {
           apply(true);
           setPaywallVisible(false);
-        } else if (result.error) {
-          setMessage(result.error);
+          return true;
         }
+        if (result.error) setMessage(result.error);
+        return false;
       } finally {
         setPurchasing(false);
       }
@@ -98,9 +105,12 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     }
   }, [apply]);
 
-  const openPaywall = useCallback(() => {
+  const openPaywall = useCallback((source: PaywallSource) => {
     setMessage(null);
     setPaywallVisible(true);
+    if (source === 'demo') return;
+    void setFunnelAttributes({ paywall_source: source, paywall_outcome: 'viewed' });
+    void trackPaywallImpression();
   }, []);
   const dismissPaywall = useCallback(() => setPaywallVisible(false), []);
   const clearMessage = useCallback(() => setMessage(null), []);

@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import { Platform } from 'react-native';
-import type { CustomerInfo, PurchasesOffering, PurchasesPackage } from 'react-native-purchases';
+import type { CustomerInfo, PurchasesOffering, PurchasesPackage, PurchasesStoreProduct } from 'react-native-purchases';
 import type { PlanId, PlanOption } from '../types';
-import { DEFAULT_PLANS, ENTITLEMENT_ID, PACKAGE_TYPE, type PurchaseResult } from './purchaseCommon';
+import { DEFAULT_PLANS, ENTITLEMENT_ID, PACKAGE_TYPE, periodDays, type FunnelAttributes, type PurchaseResult } from './purchaseCommon';
 
 export { ENTITLEMENT_ID };
 export type { PurchaseResult };
@@ -29,7 +29,25 @@ export function isStubBilling(): boolean {
   return stubBilling;
 }
 
-export async function configurePurchases(): Promise<boolean> {
+let configuring: Promise<boolean> | null = null;
+
+export function configurePurchases(): Promise<boolean> {
+  if (!configuring) configuring = doConfigure();
+  return configuring;
+}
+
+export async function linkAppsFlyer(appsflyerId: string): Promise<void> {
+  if (stubBilling || !(await configurePurchases())) return;
+  try {
+    const Purchases = getPurchases();
+    await Purchases.collectDeviceIdentifiers();
+    await Purchases.setAppsflyerID(appsflyerId);
+  } catch (e) {
+    console.warn('[purchases] AppsFlyer link failed', e);
+  }
+}
+
+async function doConfigure(): Promise<boolean> {
   if (stubBilling) return true;
   if (configured) return true;
   if (!API_KEY) {
@@ -74,6 +92,35 @@ function packageFor(plan: PlanId): PurchasesPackage | null {
   return offering?.availablePackages.find((p) => (p.packageType as string) === PACKAGE_TYPE[plan]) ?? null;
 }
 
+function trialDaysOf(product: PurchasesStoreProduct): number | null {
+  const free = product.defaultOption?.freePhase;
+  if (free) return periodDays(free.billingPeriod.unit, free.billingPeriod.value);
+  const intro = product.introPrice;
+  if (intro && intro.price === 0) return periodDays(intro.periodUnit, intro.periodNumberOfUnits * Math.max(intro.cycles, 1));
+  return null;
+}
+
+async function withTrialEligibility(plans: PlanOption[]): Promise<PlanOption[]> {
+  if (Platform.OS !== 'ios') return plans;
+  const ids = plans
+    .filter((p) => p.trialDays)
+    .map((p) => packageFor(p.id)?.product.identifier)
+    .filter((id): id is string => !!id);
+  if (!ids.length) return plans;
+  try {
+    const Purchases = getPurchases();
+    const eligibility = await Purchases.checkTrialOrIntroductoryPriceEligibility(ids);
+    return plans.map((p) => {
+      const id = packageFor(p.id)?.product.identifier;
+      const status = id ? eligibility[id]?.status : undefined;
+      return status === Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE ? p : { ...p, trialDays: null };
+    });
+  } catch (e) {
+    console.warn('[purchases] trial eligibility check failed', e);
+    return plans.map((p) => ({ ...p, trialDays: null }));
+  }
+}
+
 export async function fetchPlans(): Promise<{ plans: PlanOption[]; error: string | null }> {
   if (stubBilling || !configured) return { plans: DEFAULT_PLANS, error: null };
   try {
@@ -88,14 +135,17 @@ export async function fetchPlans(): Promise<{ plans: PlanOption[]; error: string
         priceString: pkg.product.priceString,
         price: pkg.product.price,
         currencyCode: pkg.product.currencyCode,
+        trialDays: trialDaysOf(pkg.product),
       };
     });
-    return { plans, error: null };
+    return { plans: await withTrialEligibility(plans), error: null };
   } catch (e) {
     console.warn('[purchases] getOfferings failed', e);
     return { plans: DEFAULT_PLANS, error: "Couldn't load plans. Check your connection and try again." };
   }
 }
+
+const PENDING_PRO = 'The store confirmed your purchase, but Pro isn’t on yet. Wait a minute, then tap Restore.';
 
 let billingInFlight = false;
 
@@ -120,8 +170,12 @@ export function purchasePlan(plan: PlanId): Promise<PurchaseResult> {
     const pkg = packageFor(plan);
     if (!pkg) return { pro: false, cancelled: false, error: 'This plan is unavailable right now. Please try again later.' };
     try {
-      const { customerInfo } = await getPurchases().purchasePackage(pkg);
-      return { pro: isProActive(customerInfo), cancelled: false, error: null };
+      const Purchases = getPurchases();
+      const { customerInfo } = await Purchases.purchasePackage(pkg);
+      if (isProActive(customerInfo)) return { pro: true, cancelled: false, error: null };
+      await Purchases.invalidateCustomerInfoCache();
+      if (isProActive(await Purchases.getCustomerInfo())) return { pro: true, cancelled: false, error: null };
+      return { pro: false, cancelled: false, error: PENDING_PRO };
     } catch (e) {
       const err = e as { userCancelled?: boolean; message?: string };
       if (err.userCancelled) return { pro: false, cancelled: true, error: null };
@@ -172,5 +226,24 @@ export async function presentCustomerCenter(): Promise<void> {
     await RevenueCatUI.presentCustomerCenter();
   } catch (e) {
     console.warn('[purchases] Customer Center failed', e);
+  }
+}
+
+export async function trackPaywallImpression(): Promise<void> {
+  if (stubBilling || !(await configurePurchases())) return;
+  try {
+    if (!offering) await fetchPlans();
+    await getPurchases().trackCustomPaywallImpression({ offering });
+  } catch (e) {
+    console.warn('[purchases] paywall impression failed', e);
+  }
+}
+
+export async function setFunnelAttributes(attrs: FunnelAttributes): Promise<void> {
+  if (stubBilling || !(await configurePurchases())) return;
+  try {
+    await getPurchases().setAttributes({ ...attrs });
+  } catch (e) {
+    console.warn('[purchases] set attributes failed', e);
   }
 }

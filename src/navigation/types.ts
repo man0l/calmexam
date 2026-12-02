@@ -15,8 +15,10 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
   Session: SessionParams;
   EditPlan: { field: EditField };
+  Reminder: undefined;
   Unlock: { app?: string; seed?: number; demo?: ChallengeDemo } | undefined;
   LockRules: undefined;
+  LockApps: undefined;
 };
 
 declare global {

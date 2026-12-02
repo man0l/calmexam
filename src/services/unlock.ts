@@ -7,6 +7,7 @@ export const EMERGENCY_MINUTES = 5;
 export const QUESTION_COUNTS = [1, 2, 3] as const;
 export const UNLOCK_MINUTES = [5, 10, 15] as const;
 export const FREE_UNLOCK_MINUTES = 10;
+export const FREE_APP_LIMIT = 1;
 export const MAX_BONUS_MINUTES = 5;
 export const MIN_UNLOCK_MINUTES = 5;
 export const RETRIES_PER_QUESTION = 1;
@@ -43,6 +44,28 @@ export function freshQuestion(exam: ExamId, avoid: Problem, seed: number): Probl
     if (p.prompt !== avoid.prompt) return p;
   }
   return generate(avoid.templateId, seed + 1);
+}
+
+const ONE_LOCKED = 'your app';
+const MANY_LOCKED = 'your apps';
+const SAMPLE_APP = 'Instagram';
+
+export function lockedAppName(names: string[], count: number): string {
+  if (names.length) return names[0];
+  if (count > 1) return MANY_LOCKED;
+  return count === 1 ? ONE_LOCKED : SAMPLE_APP;
+}
+
+export function appIs(app: string): string {
+  return `${app.charAt(0).toUpperCase()}${app.slice(1)} ${app === MANY_LOCKED ? 'are' : 'is'}`;
+}
+
+export function overFreeLimit(apps: number, categories: number): boolean {
+  return apps > FREE_APP_LIMIT || categories > 0;
+}
+
+export function unlockMinutesFor(pro: boolean, chosen: UnlockMinutes): UnlockMinutes {
+  return pro ? chosen : FREE_UNLOCK_MINUTES;
 }
 
 export interface Earned {

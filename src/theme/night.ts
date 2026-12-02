@@ -31,15 +31,36 @@ export const night = {
   sheetLine: 'rgba(60, 60, 67, 0.29)',
 } as const;
 
-export const appTiles: Record<string, { bg: string; fg: string; glyph: string }> = {
-  Instagram: { bg: '#C13584', fg: '#FFFFFF', glyph: 'Ig' },
-  TikTok: { bg: '#111111', fg: '#FFFFFF', glyph: 'Tt' },
-  YouTube: { bg: '#E62117', fg: '#FFFFFF', glyph: 'Yt' },
-  Snapchat: { bg: '#FFFC00', fg: '#111111', glyph: 'Sc' },
+export interface AppTileColors {
+  bg: string;
+  fg: string;
+  glyph: string;
+  gradient?: readonly { offset: number; color: string }[];
+  accents?: readonly string[];
+  outline?: string;
+}
+
+export const appTiles: Record<string, AppTileColors> = {
+  Instagram: {
+    bg: '#D6249F',
+    fg: '#FFFFFF',
+    glyph: 'Ig',
+    gradient: [
+      { offset: 0, color: '#FDF497' },
+      { offset: 0.05, color: '#FDF497' },
+      { offset: 0.45, color: '#FD5949' },
+      { offset: 0.6, color: '#D6249F' },
+      { offset: 0.9, color: '#285AEB' },
+    ],
+  },
+  TikTok: { bg: '#000000', fg: '#FFFFFF', glyph: 'Tt', accents: ['#25F4EE', '#FE2C55'] },
+  Snapchat: { bg: '#FFFC00', fg: '#FFFFFF', glyph: 'Sc', outline: '#000000' },
+  WhatsApp: { bg: '#25D366', fg: '#FFFFFF', glyph: 'W' },
+  Facebook: { bg: '#FFFFFF', fg: '#0866FF', glyph: 'f' },
+  YouTube: { bg: '#FFFFFF', fg: '#FF0000', glyph: 'Yt' },
   X: { bg: '#000000', fg: '#FFFFFF', glyph: 'X' },
   Reddit: { bg: '#FF4500', fg: '#FFFFFF', glyph: 'R' },
-  Facebook: { bg: '#1877F2', fg: '#FFFFFF', glyph: 'f' },
-  Netflix: { bg: '#141414', fg: '#E50914', glyph: 'N' },
+  Netflix: { bg: '#000000', fg: '#E50914', glyph: 'N' },
   Games: { bg: '#5B4BDB', fg: '#FFFFFF', glyph: 'G' },
 };
 

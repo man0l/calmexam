@@ -1,8 +1,10 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { EditPlanScreen } from '../screens/EditPlanScreen';
+import { LockAppsScreen } from '../screens/lock/LockAppsScreen';
 import { LockRulesScreen } from '../screens/lock/LockRulesScreen';
 import { UnlockChallengeScreen } from '../screens/lock/UnlockChallengeScreen';
 import { PracticeSessionScreen } from '../screens/PracticeSessionScreen';
+import { ReminderScreen } from '../screens/ReminderScreen';
 import { colors } from '../theme';
 import type { SessionParams } from '../types';
 import { TabNavigator } from './TabNavigator';
@@ -30,6 +32,7 @@ export function RootNavigator({ initialTab, initialSession, initialUnlock }: Pro
         options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
       />
       <Stack.Screen name="EditPlan" component={EditPlanScreen} />
+      <Stack.Screen name="Reminder" component={ReminderScreen} options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen
         name="Unlock"
         component={UnlockChallengeScreen}
@@ -37,6 +40,7 @@ export function RootNavigator({ initialTab, initialSession, initialUnlock }: Pro
         options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
       />
       <Stack.Screen name="LockRules" component={LockRulesScreen} />
+      <Stack.Screen name="LockApps" component={LockAppsScreen} />
     </Stack.Navigator>
   );
 }

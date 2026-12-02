@@ -4,7 +4,9 @@ import { Icon, type IconName } from '../../components/Icon';
 import { Txt } from '../../components/Txt';
 import { addDays, formatShort, todayKey } from '../../services/dates';
 import { PRIVACY_URL, TERMS_URL } from '../../services/legal';
-import { perMonthLabel, TRIAL_DAYS } from '../../services/purchaseCommon';
+import { scheduleTrialReminder } from '../../services/notify';
+import { perMonthLabel, DEFAULT_TRIAL_DAYS } from '../../services/purchaseCommon';
+import { FREE_UNLOCK_MINUTES } from '../../services/unlock';
 import { useSubscription } from '../../store/SubscriptionContext';
 import { useUnlock } from '../../store/UnlockContext';
 import { colors, layout, night, radii, spacing } from '../../theme';
@@ -13,7 +15,7 @@ import { NightButton, NightShell, NightTop } from './ui/Night';
 import { Stone } from './ui/Stone';
 
 const STORE = Platform.select({ ios: 'App Store', android: 'Google Play', default: 'app store' });
-const LAST_FREE_DAY = TRIAL_DAYS - 2;
+const LAST_FREE_DAY = DEFAULT_TRIAL_DAYS - 2;
 
 function savings(plans: PlanOption[]): number | null {
   const annual = plans.find((p) => p.id === 'annual');
@@ -26,11 +28,11 @@ function savings(plans: PlanOption[]): number | null {
 function steps(plan: PlanOption, app: string): { icon: IconName; title: string; body: string }[] {
   const today = todayKey();
   return [
-    { icon: 'lock', title: 'Today', body: `${app} locks. Every unlock is one real SAT question.` },
+    { icon: 'lock', title: 'Today', body: `Lock ${app} and every other app that pulls you in. Pick 5, 10 or 15 minutes per unlock.` },
     { icon: 'calendar', title: formatShort(addDays(today, LAST_FREE_DAY)), body: `Still free. Cancel in ${STORE} settings in two taps.` },
     {
       icon: 'card',
-      title: formatShort(addDays(today, TRIAL_DAYS)),
+      title: formatShort(addDays(today, DEFAULT_TRIAL_DAYS)),
       body: `You pay ${plan.priceString} a ${plan.id === 'annual' ? 'year' : 'month'}, unless you cancel before.`,
     },
   ];
@@ -38,9 +40,8 @@ function steps(plan: PlanOption, app: string): { icon: IconName; title: string; 
 
 export function LockPaywall() {
   const { plans, subscribe, restore, dismissPaywall, purchasing, message } = useSubscription();
-  const { state } = useUnlock();
+  const { appName: app } = useUnlock();
   const [selected, setSelected] = useState<PlanId>('annual');
-  const app = state.blockedApps[0] ?? 'Instagram';
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -52,6 +53,9 @@ export function LockPaywall() {
 
   const current = plans.find((p) => p.id === selected) ?? plans[0];
   const save = savings(plans);
+  const start = async () => {
+    if (await subscribe(selected)) scheduleTrialReminder(current.priceString, selected === 'annual' ? 'year' : 'month');
+  };
 
   return (
     <NightShell
@@ -77,9 +81,19 @@ export function LockPaywall() {
               No payment due now
             </Txt>
           </View>
-          <NightButton testID="paywall-subscribe" label="Start my free week" onPress={() => subscribe(selected)} />
+          {message ? (
+            <Txt variant="small" align="center" style={{ color: night.muted }}>
+              {message}
+            </Txt>
+          ) : null}
+          <NightButton
+            testID="paywall-subscribe"
+            label={purchasing ? `Opening ${STORE}…` : 'Start my free week'}
+            onPress={start}
+            disabled={purchasing}
+          />
           <Txt variant="caption" align="center" style={{ color: night.faint }}>
-            {`${TRIAL_DAYS} days free, then ${current.priceString} a ${selected === 'annual' ? 'year' : 'month'}. Cancel anytime.`}
+            {`${DEFAULT_TRIAL_DAYS} days free, then ${current.priceString} a ${selected === 'annual' ? 'year' : 'month'}. Cancel anytime.`}
           </Txt>
         </View>
       }
@@ -153,13 +167,8 @@ export function LockPaywall() {
       </View>
 
       <Txt variant="caption" align="center" style={[styles.note, { color: night.faint }]}>
-        Not now? Practice questions stay free. Locking apps needs the trial or Pro.
+        {`Not now? CalmLock stays free for one app at ${FREE_UNLOCK_MINUTES} minutes.`}
       </Txt>
-      {message ? (
-        <Txt variant="small" align="center" style={[styles.note, { color: night.muted }]}>
-          {message}
-        </Txt>
-      ) : null}
       <View style={[styles.links, styles.legal]}>
         <Pressable onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link" style={styles.link}>
           <Txt variant="caption" style={{ color: night.muted }}>
@@ -172,11 +181,6 @@ export function LockPaywall() {
           </Txt>
         </Pressable>
       </View>
-      {purchasing ? (
-        <Txt variant="small" align="center" style={[styles.note, { color: night.muted }]}>
-          Talking to the store…
-        </Txt>
-      ) : null}
     </NightShell>
   );
 }

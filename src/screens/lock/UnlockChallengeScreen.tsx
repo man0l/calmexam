@@ -3,24 +3,24 @@ import { useState } from 'react';
 import { useWeakTopics } from '../../hooks/useWeakTopics';
 import type { RootStackParamList } from '../../navigation/types';
 import { randomSeed } from '../../services/practice';
-import { EMERGENCY_MINUTES } from '../../services/unlock';
+import { EMERGENCY_MINUTES, unlockMinutesFor } from '../../services/unlock';
 import { useProfile } from '../../store/ProfileContext';
 import { useProgress } from '../../store/ProgressContext';
+import { useSubscription } from '../../store/SubscriptionContext';
 import { useUnlock } from '../../store/UnlockContext';
 import { UnlockChallenge } from './UnlockChallenge';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Unlock'>;
 
-const DEFAULT_APP = 'Instagram';
-
 export function UnlockChallengeScreen({ navigation, route }: Props) {
   const params = route.params ?? {};
   const { profile } = useProfile();
   const { recordAnswer } = useProgress();
-  const { state, emergencyLeft, recordUnlock, recordEmergency } = useUnlock();
+  const { subscribed } = useSubscription();
+  const { state, appName, emergencyLeft, recordUnlock, recordEmergency } = useUnlock();
   const weak = useWeakTopics();
   const [seed] = useState(() => params.seed ?? randomSeed());
-  const app = params.app || state.blockedApps[0] || DEFAULT_APP;
+  const app = params.app || appName;
   const leave = () => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('Tabs'));
 
   return (
@@ -29,7 +29,7 @@ export function UnlockChallengeScreen({ navigation, route }: Props) {
       exam={profile.exam}
       weak={weak}
       count={state.questionsPerUnlock}
-      baseMinutes={state.unlockMinutes}
+      baseMinutes={unlockMinutesFor(subscribed, state.unlockMinutes)}
       seed={seed}
       emergencyLeft={emergencyLeft}
       demo={params.demo}

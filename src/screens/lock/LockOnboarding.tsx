@@ -3,14 +3,18 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from '../../components/Icon';
 import { Txt } from '../../components/Txt';
 import { useWeakTopics } from '../../hooks/useWeakTopics';
+import { canBlock, requestScreenTime } from '../../services/blocker';
+import { requestNotifications } from '../../services/notify';
 import { randomSeed } from '../../services/practice';
+import { unlockMinutesFor } from '../../services/unlock';
 import { useProfile } from '../../store/ProfileContext';
 import { useProgress } from '../../store/ProgressContext';
 import { useSubscription } from '../../store/SubscriptionContext';
 import { useUnlock, type Audience } from '../../store/UnlockContext';
 import { colors, night, nightType, radii, spacing } from '../../theme';
-import { AppTile, PermissionMock, PracticeChart, ShieldMock } from './ui/Art';
-import { AppGrid, NightRules } from './ui/Controls';
+import { AppRow, AppTile, PermissionMock, PracticeChart, ShieldMock, SOCIAL_APPS } from './ui/Art';
+import { AppsStep } from './AppsStep';
+import { NightRules } from './ui/Controls';
 import { NightButton, NightCard, NightHeading, NightOption, NightShell, NightTop } from './ui/Night';
 import { UnlockChallenge } from './UnlockChallenge';
 
@@ -45,6 +49,11 @@ const PRIVACY: { icon: IconName; text: string }[] = [
   { icon: 'settings', text: 'Turn it off any time in Settings.' },
 ];
 
+const NOTIFY_POINT: { icon: IconName; text: string } = {
+  icon: 'spark',
+  text: 'A notification takes you from a locked app to your question.',
+};
+
 interface Props {
   initialStep?: LockStep;
   seed?: number;
@@ -55,21 +64,38 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
   const { update: updateProfile } = useProfile();
   const { recordAnswer } = useProgress();
   const { subscribed, openPaywall } = useSubscription();
-  const { state, update } = useUnlock();
+  const { state, update, appName: app } = useUnlock();
   const weak = useWeakTopics();
   const [step, setStep] = useState<LockStep>(initialStep);
   const [seed] = useState(() => fixedSeed ?? randomSeed());
   const [chartWidth, setChartWidth] = useState(CHART_WIDTH);
+  const [busy, setBusy] = useState(false);
   const index = LOCK_STEPS.indexOf(step);
   const progress = index / (LOCK_STEPS.length - 1);
   const go = (s: LockStep) => setStep(s);
   const back = () => go(LOCK_STEPS[Math.max(0, index - 1)]);
-  const app = state.blockedApps[0] ?? 'Instagram';
   const teen = state.audience === 'teen';
   const top = <NightTop onBack={back} progress={progress} />;
   const next = (label: string, to: () => void, disabled?: boolean) => (
-    <NightButton testID="onboarding-continue" label={label} onPress={to} disabled={disabled} />
+    <NightButton testID="onboarding-continue" label={label} onPress={to} disabled={disabled || busy} />
   );
+  const native = async (work: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await work();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const connect = () => {
+    if (!canBlock) return go('apps');
+    native(async () => {
+      await requestScreenTime();
+      await requestNotifications();
+      go('apps');
+    });
+  };
+  const privacy = canBlock ? [...PRIVACY, NOTIFY_POINT] : PRIVACY;
   const pickAudience = (audience: Audience) => {
     update({ audience });
     go('hours');
@@ -85,8 +111,9 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
               <Txt variant="title" align="center" style={{ color: night.white }}>
                 Your scrolling becomes SAT points
               </Txt>
+              <AppRow apps={SOCIAL_APPS} size={40} />
               <Txt variant="body" align="center" style={{ color: night.muted }}>
-                Instagram and TikTok stay locked until you answer one real Digital SAT Math question.
+                Instagram, TikTok, Snapchat and the rest stay locked until you answer one real Digital SAT Math question.
               </Txt>
             </View>
           </View>
@@ -244,7 +271,7 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
       );
     case 'permission':
       return (
-        <NightShell header={top} footer={next('Continue', () => go('apps'))}>
+        <NightShell header={top} footer={next('Continue', connect)}>
           <NightHeading
             title="Connect to Screen Time"
             subtitle={
@@ -257,7 +284,7 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
             <PermissionMock />
           </View>
           <View style={styles.privacy}>
-            {PRIVACY.map((p) => (
+            {privacy.map((p) => (
               <View key={p.text} style={styles.point}>
                 <Icon name={p.icon} color="mint" size={18} />
                 <Txt variant="small" style={[styles.flex, { color: night.muted }]}>
@@ -269,22 +296,7 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
         </NightShell>
       );
     case 'apps':
-      return (
-        <NightShell
-          header={top}
-          footer={next(
-            state.blockedApps.length ? `Lock ${state.blockedApps.length} ${state.blockedApps.length === 1 ? 'app' : 'apps'}` : 'Pick at least one',
-            () => go('rules'),
-            state.blockedApps.length === 0,
-          )}
-        >
-          <NightHeading
-            title={teen ? 'Which apps pull them in?' : 'Which apps pull you in?'}
-            subtitle={Platform.OS === 'ios' ? 'Pick them here, then confirm in Apple’s list.' : 'These are the apps CalmLock will lock.'}
-          />
-          <AppGrid selected={state.blockedApps} onChange={(blockedApps) => update({ blockedApps })} />
-        </NightShell>
-      );
+      return <AppsStep header={top} teen={teen} testID="onboarding-continue" onSaved={() => go('rules')} />;
     case 'rules':
       return (
         <NightShell
@@ -298,11 +310,11 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
           <NightRules
             app={app}
             questions={state.questionsPerUnlock}
-            minutes={state.unlockMinutes}
+            minutes={unlockMinutesFor(subscribed, state.unlockMinutes)}
             pro={subscribed}
             onQuestions={(questionsPerUnlock) => update({ questionsPerUnlock })}
             onMinutes={(unlockMinutes) => update({ unlockMinutes })}
-            onLocked={openPaywall}
+            onLocked={() => openPaywall('onboarding')}
           />
         </NightShell>
       );
@@ -359,7 +371,7 @@ const styles = StyleSheet.create({
   center: { justifyContent: 'center' },
   flex: { flex: 1, gap: spacing.xs },
   welcome: { gap: spacing.xxl },
-  welcomeText: { gap: spacing.sm, paddingHorizontal: spacing.sm },
+  welcomeText: { gap: spacing.md, paddingHorizontal: spacing.sm },
   options: { gap: spacing.md },
   badge: {
     width: 44,

@@ -4,12 +4,13 @@ import { Icon } from '../../components/Icon';
 import { Txt } from '../../components/Txt';
 import { daysUntil, formatLong, formatShort, todayKey } from '../../services/dates';
 import { randomSeed } from '../../services/practice';
+import { appIs, unlockMinutesFor } from '../../services/unlock';
 import { useProfile } from '../../store/ProfileContext';
 import { useProgress } from '../../store/ProgressContext';
 import { useSubscription } from '../../store/SubscriptionContext';
 import { useUnlock } from '../../store/UnlockContext';
 import { colors, night, nightType, radii, spacing } from '../../theme';
-import { AppTile, LockedTile } from './ui/Art';
+import { AppMark, LockedApps } from './ui/LockedApps';
 import { NightButton, NightCard, NightShell } from './ui/Night';
 import { Stone } from './ui/Stone';
 
@@ -22,10 +23,9 @@ function minutesLeft(until: number | null): number {
 export function LockHomeScreen() {
   const navigation = useNavigation();
   const { subscribed, openPaywall } = useSubscription();
-  const { state, unlocksToday, questionsToday, minutesToday, isUnlocked, relock, update } = useUnlock();
-  const apps = state.blockedApps;
-  const first = apps[0] ?? 'Instagram';
-  const open = state.unlockedApp ?? first;
+  const { state, lockedApps, appName, unlocksToday, questionsToday, minutesToday, isUnlocked, relock, update } = useUnlock();
+  const open = state.unlockedApp ?? appName;
+  const minutes = unlockMinutesFor(subscribed, state.unlockMinutes);
 
   return (
     <NightShell edges={['top']} glow="top">
@@ -39,7 +39,7 @@ export function LockHomeScreen() {
       </View>
 
       <View style={styles.hero}>
-        <Stone size={210} glow={0.25 + Math.min(1, questionsToday / DAILY_GLOW_TARGET) * 0.75} locked={!isUnlocked && subscribed} />
+        <Stone size={210} glow={0.25 + Math.min(1, questionsToday / DAILY_GLOW_TARGET) * 0.75} locked={!isUnlocked} />
         <Txt align="center" style={[nightType.big, { color: night.white }]}>
           {String(questionsToday)}
         </Txt>
@@ -48,23 +48,13 @@ export function LockHomeScreen() {
         </Txt>
       </View>
 
-      {!subscribed ? (
-        <NightCard glow style={styles.card}>
-          <Txt variant="h3" style={{ color: night.white }}>
-            Locking is paused
-          </Txt>
-          <Txt variant="small" style={{ color: night.muted }}>
-            Start your free week to lock your apps. Practice stays free either way.
-          </Txt>
-          <NightButton testID="home-trial" label="Start my free week" onPress={openPaywall} />
-        </NightCard>
-      ) : isUnlocked ? (
+      {isUnlocked ? (
         <NightCard glow style={styles.card}>
           <View style={styles.statusRow}>
-            <AppTile app={open} size={44} />
+            <AppMark app={open} size={44} />
             <View style={styles.flex}>
               <Txt variant="h3" style={{ color: night.white }}>
-                {`${open} is open`}
+                {`${appIs(open)} open`}
               </Txt>
               <Txt variant="small" style={{ color: night.muted }}>
                 {`${minutesLeft(state.unlockedUntil)} min left, then it locks on its own`}
@@ -77,22 +67,19 @@ export function LockHomeScreen() {
         <NightCard style={styles.card}>
           <View style={styles.cardHead}>
             <Txt variant="h3" style={{ color: night.white }}>
-              {apps.length === 1 ? '1 app is resting' : `${apps.length} apps are resting`}
+              {lockedApps === 1 ? '1 app is resting' : `${lockedApps} apps are resting`}
             </Txt>
             <Txt variant="label" style={{ color: colors.mint }} onPress={() => navigation.navigate('LockRules')}>
               Edit
             </Txt>
           </View>
-          <View style={styles.tiles}>
-            {apps.map((a) => (
-              <LockedTile key={a} app={a} />
-            ))}
-          </View>
+          <LockedApps names={state.blockedApps} />
           <NightButton
             testID="try-unlock"
-            label={`Unlock ${first} · ${state.unlockMinutes} min`}
-            onPress={() => navigation.navigate('Unlock', { app: first, seed: randomSeed() })}
+            label={`Unlock ${appName} · ${minutes} min`}
+            onPress={() => navigation.navigate('Unlock', { app: appName, seed: randomSeed() })}
           />
+          {!subscribed ? <NightButton testID="home-pro" variant="link" label="Lock more apps with Pro" onPress={() => openPaywall('lock_home')} /> : null}
         </NightCard>
       )}
 
@@ -133,7 +120,7 @@ export function LockHomeScreen() {
       <NightCard style={styles.rule}>
         <Icon name="spark" color="mint" size={20} />
         <Txt variant="small" style={[styles.flex, { color: night.muted }]}>
-          {`${state.questionsPerUnlock === 1 ? 'One question' : `${state.questionsPerUnlock} questions`} = ${state.unlockMinutes} minutes. Answer on SAT pace for up to 5 bonus minutes.`}
+          {`${state.questionsPerUnlock === 1 ? 'One question' : `${state.questionsPerUnlock} questions`} = ${minutes} minutes. Answer on SAT pace for up to 5 bonus minutes.`}
         </Txt>
       </NightCard>
 
@@ -204,7 +191,6 @@ const styles = StyleSheet.create({
   card: { gap: spacing.lg, marginBottom: spacing.md },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   stat: {
     flex: 1,
