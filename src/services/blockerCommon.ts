@@ -1,1 +1,1 @@
-export type PickResult = { kind: 'saved'; count: number } | { kind: 'over'; count: number } | { kind: 'cancelled' };
+export type LockedItem = { type: 'app' | 'category' | 'webDomain'; token: string };

@@ -3,13 +3,12 @@ import {
   checkAndClearPendingUnlock,
   getBlockConfiguration,
   getPermissionStatus,
-  presentFamilyActivityPicker,
   relockApps,
   requestPermissions,
   setBlockConfiguration,
   temporaryUnlock,
 } from 'expo-app-blocker';
-import type { PickResult } from './blockerCommon';
+import type { LockedItem } from './blockerCommon';
 import { isLock } from './variant';
 
 export const canBlock = isLock;
@@ -32,17 +31,19 @@ export async function hasScreenTime(): Promise<boolean> {
   }
 }
 
-export async function pickBlockedApps(maxApps?: number): Promise<PickResult> {
-  if (!canBlock) return { kind: 'cancelled' };
+export async function saveLockedApps(items: LockedItem[]): Promise<boolean> {
+  if (!canBlock) return false;
   try {
-    const items = (await presentFamilyActivityPicker()).filter((i) => i.type === 'app' || i.type === 'category');
-    const onlyApps = items.every((i) => i.type === 'app');
-    if (maxApps !== undefined && (items.length > maxApps || !onlyApps)) return { kind: 'over', count: items.length };
     await setBlockConfiguration({ blockedItems: items, isActive: items.length > 0 });
-    return { kind: 'saved', count: items.length };
+    return true;
   } catch {
-    return { kind: 'cancelled' };
+    return false;
   }
+}
+
+export function lockedItems(): LockedItem[] {
+  if (!canBlock) return [];
+  return (getBlockConfiguration()?.blockedItems ?? []).filter((i) => i.type === 'app' || i.type === 'category');
 }
 
 export function blockedCount(): number {

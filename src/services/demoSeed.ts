@@ -66,6 +66,8 @@ function demoUnlock(onboarding: boolean, studyPlan: UnlockState['studyPlan'] = '
     questionsPerUnlock: 1,
     unlockMinutes: 10,
     blockedApps: free ? ['Instagram'] : ['Instagram', 'TikTok', 'YouTube'],
+    appSelection: null,
+    lockedCount: 0,
     audience: 'me',
     dailyHours: 5,
     goalScore: 800,

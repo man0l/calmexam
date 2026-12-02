@@ -40,9 +40,8 @@ function steps(plan: PlanOption, app: string): { icon: IconName; title: string; 
 
 export function LockPaywall() {
   const { plans, subscribe, restore, dismissPaywall, purchasing, message } = useSubscription();
-  const { state } = useUnlock();
+  const { appName: app } = useUnlock();
   const [selected, setSelected] = useState<PlanId>('annual');
-  const app = state.blockedApps[0] ?? 'Instagram';
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {

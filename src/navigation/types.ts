@@ -17,6 +17,7 @@ export type RootStackParamList = {
   EditPlan: { field: EditField };
   Unlock: { app?: string; seed?: number; demo?: ChallengeDemo } | undefined;
   LockRules: undefined;
+  LockApps: undefined;
 };
 
 declare global {

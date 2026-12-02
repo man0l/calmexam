@@ -14,11 +14,12 @@ import {
   minutesEarned,
   PACE_SECONDS,
   paceLabel,
+  appIs,
   RETRIES_PER_QUESTION,
   type Earned,
 } from '../../services/unlock';
 import { colors, night, nightType, radii, spacing } from '../../theme';
-import { AppTile } from './ui/Art';
+import { AppMark } from './ui/LockedApps';
 import { NightButton, NightCard, NightShell, NightTop } from './ui/Night';
 import { NightChoice, NightPaceRing, NightPrompt, NightSolution } from './ui/Question';
 import { Stone } from './ui/Stone';
@@ -192,7 +193,7 @@ export function UnlockChallenge({
             </Txt>
           </Stone>
           <Txt variant="title" align="center" style={{ color: night.white }}>
-            {preview ? `That opens ${app} for ${earned.total} min` : `${app} is open for ${earned.total} min`}
+            {preview ? `That opens ${app} for ${earned.total} min` : `${appIs(app)} open for ${earned.total} min`}
           </Txt>
           <Txt variant="body" align="center" style={{ color: night.muted }}>
             {preview ? 'This is exactly what happens when you open a locked app.' : 'It locks again on its own. No need to watch the clock.'}
@@ -241,9 +242,9 @@ export function UnlockChallenge({
     >
       <View style={styles.head}>
         <View style={styles.appRow}>
-          <AppTile app={app} size={28} />
+          <AppMark app={app} size={28} />
           <Txt variant="label" style={{ color: night.muted }}>
-            {`${app} is resting`}
+            {`${appIs(app)} resting`}
           </Txt>
         </View>
         <Txt variant="title" style={{ color: night.white }}>

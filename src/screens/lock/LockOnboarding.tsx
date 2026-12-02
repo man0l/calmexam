@@ -3,17 +3,18 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from '../../components/Icon';
 import { Txt } from '../../components/Txt';
 import { useWeakTopics } from '../../hooks/useWeakTopics';
-import { canBlock, pickBlockedApps, requestScreenTime } from '../../services/blocker';
+import { canBlock, requestScreenTime } from '../../services/blocker';
 import { requestNotifications } from '../../services/notify';
 import { randomSeed } from '../../services/practice';
-import { FREE_APP_LIMIT, unlockMinutesFor } from '../../services/unlock';
+import { unlockMinutesFor } from '../../services/unlock';
 import { useProfile } from '../../store/ProfileContext';
 import { useProgress } from '../../store/ProgressContext';
 import { useSubscription } from '../../store/SubscriptionContext';
 import { useUnlock, type Audience } from '../../store/UnlockContext';
 import { colors, night, nightType, radii, spacing } from '../../theme';
 import { AppTile, PermissionMock, PracticeChart, ShieldMock } from './ui/Art';
-import { AppGrid, NightRules } from './ui/Controls';
+import { AppsStep } from './AppsStep';
+import { NightRules } from './ui/Controls';
 import { NightButton, NightCard, NightHeading, NightOption, NightShell, NightTop } from './ui/Night';
 import { UnlockChallenge } from './UnlockChallenge';
 
@@ -63,18 +64,16 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
   const { update: updateProfile } = useProfile();
   const { recordAnswer } = useProgress();
   const { subscribed, openPaywall } = useSubscription();
-  const { state, update } = useUnlock();
+  const { state, update, appName: app } = useUnlock();
   const weak = useWeakTopics();
   const [step, setStep] = useState<LockStep>(initialStep);
   const [seed] = useState(() => fixedSeed ?? randomSeed());
   const [chartWidth, setChartWidth] = useState(CHART_WIDTH);
   const [busy, setBusy] = useState(false);
-  const [overLimit, setOverLimit] = useState(false);
   const index = LOCK_STEPS.indexOf(step);
   const progress = index / (LOCK_STEPS.length - 1);
   const go = (s: LockStep) => setStep(s);
   const back = () => go(LOCK_STEPS[Math.max(0, index - 1)]);
-  const app = state.blockedApps[0] ?? 'Instagram';
   const teen = state.audience === 'teen';
   const top = <NightTop onBack={back} progress={progress} />;
   const next = (label: string, to: () => void, disabled?: boolean) => (
@@ -94,15 +93,6 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
       await requestScreenTime();
       await requestNotifications();
       go('apps');
-    });
-  };
-  const maxApps = subscribed ? undefined : FREE_APP_LIMIT;
-  const confirmApps = () => {
-    if (!canBlock) return go('rules');
-    native(async () => {
-      const picked = await pickBlockedApps(maxApps);
-      setOverLimit(picked.kind === 'over');
-      if (picked.kind === 'saved' && picked.count > 0) go('rules');
     });
   };
   const privacy = canBlock ? [...PRIVACY, NOTIFY_POINT] : PRIVACY;
@@ -305,30 +295,7 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
         </NightShell>
       );
     case 'apps':
-      return (
-        <NightShell
-          header={top}
-          footer={next(
-            state.blockedApps.length ? `Lock ${state.blockedApps.length} ${state.blockedApps.length === 1 ? 'app' : 'apps'}` : 'Pick at least one',
-            confirmApps,
-            state.blockedApps.length === 0,
-          )}
-        >
-          <NightHeading
-            title={teen ? 'Which apps pull them in?' : 'Which apps pull you in?'}
-            subtitle={appsSubtitle(canBlock, !!maxApps)}
-          />
-          <AppGrid selected={state.blockedApps} max={maxApps} onChange={(blockedApps) => update({ blockedApps })} />
-          {overLimit && !subscribed ? (
-            <NightCard style={styles.notice}>
-              <Txt variant="small" style={{ color: night.muted }}>
-                Free locks one app. Tick a single app in Apple’s list, or start Pro to lock them all.
-              </Txt>
-              <NightButton testID="apps-pro" variant="link" label="See Pro" onPress={openPaywall} />
-            </NightCard>
-          ) : null}
-        </NightShell>
-      );
+      return <AppsStep header={top} teen={teen} testID="onboarding-continue" onSaved={() => go('rules')} />;
     case 'rules':
       return (
         <NightShell
@@ -351,11 +318,6 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
         </NightShell>
       );
   }
-}
-
-function appsSubtitle(native: boolean, free: boolean): string {
-  if (free) return native ? 'Free locks one app. Pick it here, then tick it in Apple’s list.' : 'Free locks one app. Pro locks them all.';
-  return native ? 'Pick them here, then confirm in Apple’s list.' : 'These are the apps CalmLock will lock.';
 }
 
 function Badge({ icon }: { icon: IconName }) {
@@ -449,6 +411,5 @@ const styles = StyleSheet.create({
   howMinutes: { backgroundColor: colors.mint, borderRadius: radii.chip, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   mock: { marginTop: spacing.sm, marginBottom: spacing.huge + spacing.xl },
   privacy: { gap: spacing.md },
-  notice: { gap: spacing.sm, marginTop: spacing.lg },
   point: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
 });

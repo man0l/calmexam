@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { relockNow, unlockFor } from '../services/blocker';
 import { todayKey } from '../services/dates';
 import { loadJson, saveJson, STORAGE_KEYS } from '../services/storage';
-import { EMERGENCY_PER_DAY, FREE_UNLOCK_MINUTES, type QuestionCount, type UnlockMinutes } from '../services/unlock';
+import { EMERGENCY_PER_DAY, FREE_UNLOCK_MINUTES, lockedAppName, type QuestionCount, type UnlockMinutes } from '../services/unlock';
 
 export type Audience = 'me' | 'teen';
 export type StudyPlanChoice = 'offer' | 'on' | 'dismissed';
@@ -12,6 +12,8 @@ export interface UnlockState {
   questionsPerUnlock: QuestionCount;
   unlockMinutes: UnlockMinutes;
   blockedApps: string[];
+  appSelection: string | null;
+  lockedCount: number;
   audience: Audience | null;
   dailyHours: number | null;
   goalScore: number | null;
@@ -31,6 +33,8 @@ export const EMPTY_UNLOCK: UnlockState = {
   questionsPerUnlock: 1,
   unlockMinutes: FREE_UNLOCK_MINUTES,
   blockedApps: [],
+  appSelection: null,
+  lockedCount: 0,
   audience: null,
   dailyHours: null,
   goalScore: null,
@@ -46,11 +50,13 @@ export const EMPTY_UNLOCK: UnlockState = {
   unlockedApp: null,
 };
 
-type Settings = Pick<UnlockState, 'questionsPerUnlock' | 'unlockMinutes' | 'blockedApps' | 'audience' | 'dailyHours' | 'goalScore' | 'studyPlan'>;
+type Settings = Pick<UnlockState, 'questionsPerUnlock' | 'unlockMinutes' | 'blockedApps' | 'appSelection' | 'lockedCount' | 'audience' | 'dailyHours' | 'goalScore' | 'studyPlan'>;
 
 interface UnlockValue {
   ready: boolean;
   state: UnlockState;
+  lockedApps: number;
+  appName: string;
   unlocksToday: number;
   emergencyLeft: number;
   questionsToday: number;
@@ -155,9 +161,12 @@ export function UnlockProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(() => {
     const today = rollover(state, todayKey());
+    const lockedApps = state.blockedApps.length || state.lockedCount;
     return {
       ready,
       state,
+      lockedApps,
+      appName: lockedAppName(state.blockedApps, lockedApps),
       unlocksToday: today.unlocksToday,
       emergencyLeft: Math.max(0, EMERGENCY_PER_DAY - today.emergencyToday),
       questionsToday: today.questionsToday,

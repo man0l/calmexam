@@ -1,4 +1,4 @@
-import type { PickResult } from './blockerCommon';
+import type { LockedItem } from './blockerCommon';
 
 export const canBlock = false;
 
@@ -10,8 +10,12 @@ export async function hasScreenTime(): Promise<boolean> {
   return false;
 }
 
-export async function pickBlockedApps(_maxApps?: number): Promise<PickResult> {
-  return { kind: 'cancelled' };
+export async function saveLockedApps(_items: LockedItem[]): Promise<boolean> {
+  return false;
+}
+
+export function lockedItems(): LockedItem[] {
+  return [];
 }
 
 export function blockedCount(): number {
