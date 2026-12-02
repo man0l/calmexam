@@ -139,6 +139,7 @@ for (const p of [...hubs, '/privacy', '/terms', '/']) check(`sitemap lists ${p}`
   }
 
   // Preview host: every locale is served, with the full hreflang set and a language switcher.
+  const TRANSLATED = ['ar', 'pt-br', 'pt-pt'];
   const hreflangs = (h) => Object.fromEntries([...h.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]]));
   for (const l of L) {
     const r = await call(`/${l.prefix}`, {}, PREVIEW);
@@ -147,8 +148,14 @@ for (const p of [...hubs, '/privacy', '/terms', '/']) check(`sitemap lists ${p}`
     check(`i18n /${l.prefix} html lang/dir`, h.includes(`<html lang="${l.lang}" dir="${l.dir}">`), attr(h, /<html ([^>]*)>/));
     check(`i18n /${l.prefix} content-language`, r.headers.get('content-language') === l.lang);
     check(`i18n /${l.prefix} canonical + og:locale`, h.includes(`<link rel="canonical" href="https://calmexam.com/${l.prefix}">`) && h.includes('property="og:locale"'));
-    check(`i18n /${l.prefix} stub string`, h.includes(`data-i18n-stub>[${l.stub}] i18n wiring check`));
-    check(`i18n /${l.prefix} falls back to English copy`, h.includes('never wrong</em>'));
+    if (TRANSLATED.includes(l.prefix)) {
+      check(`i18n /${l.prefix} translated home (no English fallback)`, !h.includes('never wrong</em>') && !h.includes('i18n wiring check') && !h.includes('Start practising'));
+      const tpr = await call(`/${l.prefix}/sat-math/quadratics-practice-problems`, {}, PREVIEW); const tp = await tpr.text();
+      check(`i18n /${l.prefix} translated topic page`, tpr.status === 200 && !tp.includes('Common quadratics mistakes') && !tp.includes('Exam tip:') && tp.includes(`<html lang="${l.lang}"`));
+    } else {
+      check(`i18n /${l.prefix} stub string`, h.includes(`data-i18n-stub>[${l.stub}] i18n wiring check`));
+      check(`i18n /${l.prefix} falls back to English copy`, h.includes('never wrong</em>'));
+    }
     check(`i18n /${l.prefix} app store storefront`, h.includes(`href="https://apps.apple.com/${l.cc}/app/calmexam/id6836514358"`) && !h.includes('href="https://apps.apple.com/app/calmexam'));
     check(`i18n /${l.prefix} localized badge`, h.includes(`/assets/badges/app-store-badge-${l.badge}.svg`));
     const b = await call(`/assets/badges/app-store-badge-${l.badge}.svg`, {}, PREVIEW);
