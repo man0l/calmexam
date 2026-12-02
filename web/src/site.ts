@@ -7,6 +7,7 @@ export { findLanding };
 export const ORIGIN = 'https://calmexam.com';
 export const CONTACT = 'hello@calmexam.com';
 export const APP_STORE_ID = '6836514358';
+export const CALMLOCK_APP_STORE_ID = '6841590274';
 
 export function appStoreUrl(): string {
   const cc = locale().storefront;

@@ -19,6 +19,8 @@ export interface PageOpts {
   ogType?: string;
   /** Page key (see CONTENT in i18n) used to decide whether this locale's copy exists; omit for chrome-only pages. */
   key?: string;
+  /** App Store id for the Smart App Banner; defaults to CalmExam. */
+  appStoreId?: string;
 }
 
 /** indiestack cookie-free analytics (page views) and AI bot tracking (Worker). */
@@ -62,7 +64,7 @@ ${alternates.map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${
 <meta property="og:url" content="${url}">
 ${hasOg() ? `<meta property="og:image" content="${ORIGIN}${ogPath()}">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">'}
 <meta name="theme-color" content="#F4F7F5">
-<meta name="apple-itunes-app" content="app-id=${APP_STORE_ID}, app-argument=${url}">
+<meta name="apple-itunes-app" content="app-id=${o.appStoreId ?? APP_STORE_ID}, app-argument=${url}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
