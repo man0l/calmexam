@@ -7,7 +7,7 @@ import { colors, layout, night, nightType, radii, spacing } from '../../../theme
 import { AppTile } from './Art';
 import { NightCard } from './Night';
 
-export const COMMON_APPS = ['Instagram', 'TikTok', 'YouTube', 'Snapchat', 'X', 'Reddit', 'Facebook', 'Netflix', 'Games'];
+export const COMMON_APPS = ['Instagram', 'TikTok', 'Snapchat', 'WhatsApp', 'Facebook', 'YouTube', 'X', 'Reddit', 'Netflix'];
 
 interface AppGridProps {
   selected: string[];

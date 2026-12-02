@@ -12,7 +12,7 @@ import { useProgress } from '../../store/ProgressContext';
 import { useSubscription } from '../../store/SubscriptionContext';
 import { useUnlock, type Audience } from '../../store/UnlockContext';
 import { colors, night, nightType, radii, spacing } from '../../theme';
-import { AppTile, PermissionMock, PracticeChart, ShieldMock } from './ui/Art';
+import { AppRow, AppTile, PermissionMock, PracticeChart, ShieldMock, SOCIAL_APPS } from './ui/Art';
 import { AppsStep } from './AppsStep';
 import { NightRules } from './ui/Controls';
 import { NightButton, NightCard, NightHeading, NightOption, NightShell, NightTop } from './ui/Night';
@@ -111,8 +111,9 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
               <Txt variant="title" align="center" style={{ color: night.white }}>
                 Your scrolling becomes SAT points
               </Txt>
+              <AppRow apps={SOCIAL_APPS} size={40} />
               <Txt variant="body" align="center" style={{ color: night.muted }}>
-                Instagram and TikTok stay locked until you answer one real Digital SAT Math question.
+                Instagram, TikTok, Snapchat and the rest stay locked until you answer one real Digital SAT Math question.
               </Txt>
             </View>
           </View>
@@ -370,7 +371,7 @@ const styles = StyleSheet.create({
   center: { justifyContent: 'center' },
   flex: { flex: 1, gap: spacing.xs },
   welcome: { gap: spacing.xxl },
-  welcomeText: { gap: spacing.sm, paddingHorizontal: spacing.sm },
+  welcomeText: { gap: spacing.md, paddingHorizontal: spacing.sm },
   options: { gap: spacing.md },
   badge: {
     width: 44,

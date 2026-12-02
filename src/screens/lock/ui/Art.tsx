@@ -1,24 +1,59 @@
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { Icon } from '../../../components/Icon';
 import { Txt } from '../../../components/Txt';
 import { appTiles, colors, fonts, night, nightType, radii, spacing } from '../../../theme';
+import { APP_LOGOS } from './appLogos';
 import { Stone } from './Stone';
+
+export const SOCIAL_APPS = ['Instagram', 'TikTok', 'Snapchat', 'WhatsApp', 'Facebook'];
+
+const ACCENT_SHIFT = 0.7;
 
 export function AppTile({ app, size = 48, dim }: { app: string; size?: number; dim?: boolean }) {
   const tile = appTiles[app] ?? { bg: night.raised, fg: night.white, glyph: app.slice(0, 1) };
+  const logo = APP_LOGOS[app];
+  const radius = size * 0.26;
+  const mark = logo ? size * logo.scale : 0;
   return (
     <View
       accessibilityLabel={app}
-      style={[
-        styles.tile,
-        { width: size, height: size, borderRadius: size * 0.26, backgroundColor: tile.bg },
-        dim && styles.dim,
-      ]}
+      style={[styles.tile, { width: size, height: size, borderRadius: radius, backgroundColor: tile.bg }, dim && styles.dim]}
     >
-      <Txt variant="label" style={{ color: tile.fg, fontSize: size * 0.34, lineHeight: size * 0.42, fontFamily: fonts.bold }}>
-        {tile.glyph}
-      </Txt>
+      {tile.gradient ? (
+        <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+          <Defs>
+            <RadialGradient id={`tile-${app}`} cx="30%" cy="107%" r="150%" fx="30%" fy="107%">
+              {tile.gradient.map((s) => (
+                <Stop key={s.offset} offset={s.offset} stopColor={s.color} />
+              ))}
+            </RadialGradient>
+          </Defs>
+          <Rect width={size} height={size} rx={radius} fill={`url(#tile-${app})`} />
+        </Svg>
+      ) : null}
+      {logo ? (
+        <Svg width={mark} height={mark} viewBox="-1 -1 26 26">
+          {(tile.accents ?? []).map((color, i) => (
+            <Path key={color} d={logo.d} fill={color} transform={`translate(${i ? ACCENT_SHIFT : -ACCENT_SHIFT} ${i ? ACCENT_SHIFT : -ACCENT_SHIFT})`} />
+          ))}
+          <Path d={logo.d} fill={tile.fg} stroke={tile.outline} strokeWidth={tile.outline ? 1.4 : 0} strokeLinejoin="round" />
+        </Svg>
+      ) : (
+        <Txt variant="label" style={{ color: tile.fg, fontSize: size * 0.34, lineHeight: size * 0.42, fontFamily: fonts.bold }}>
+          {tile.glyph}
+        </Txt>
+      )}
+    </View>
+  );
+}
+
+export function AppRow({ apps, size = 44 }: { apps: string[]; size?: number }) {
+  return (
+    <View style={styles.row} accessibilityLabel={apps.join(', ')}>
+      {apps.map((a) => (
+        <AppTile key={a} app={a} size={size} />
+      ))}
     </View>
   );
 }
@@ -152,7 +187,8 @@ export function PermissionMock() {
 }
 
 const styles = StyleSheet.create({
-  tile: { alignItems: 'center', justifyContent: 'center' },
+  tile: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  row: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
   dim: { opacity: 0.55 },
   badge: {
     position: 'absolute',

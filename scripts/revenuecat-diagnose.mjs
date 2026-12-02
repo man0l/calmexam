@@ -62,7 +62,15 @@ for (const c of customers) {
     const ents = (await rc(`/projects/${pid}/customers/${encodeURIComponent(id)}/active_entitlements`)).items ?? [];
     const subs = (await rc(`/projects/${pid}/customers/${encodeURIComponent(id)}/subscriptions`)).items ?? [];
     line += ` | entitlements: ${ents.map((e) => e.entitlement_id).join(', ') || 'none'}`;
-    line += ` | subscriptions: ${subs.map((s) => `${s.product_id} ${s.status} ${s.environment ?? ''}`.trim()).join('; ') || 'none'}`;
+    line += ` | subscriptions: ${
+      subs
+        .map((s) =>
+          [s.product_id, s.status, s.environment, s.auto_renewal_status, s.gives_access ? 'gives access' : 'no access', `ends ${when(s.current_period_ends_at)}`]
+            .filter(Boolean)
+            .join(' '),
+        )
+        .join('; ') || 'none'
+    }`;
   } catch (e) {
     line += ` | details unavailable (${e.message.split(' -> ')[1] ?? e.message})`;
   }
