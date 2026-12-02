@@ -5,9 +5,12 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  # Pushing a calmlock-ios-v<version> tag (e.g. calmlock-ios-v1.0.0) builds that
+  # commit and uploads it to TestFlight, for callers that can push but cannot
+  # dispatch workflows.
   push:
-    branches: [feat/calmlock-screentime]
-    paths-ignore: ['docs/**']
+    tags:
+      - "calmlock-ios-v*"
   workflow_dispatch:
     inputs:
       upload:

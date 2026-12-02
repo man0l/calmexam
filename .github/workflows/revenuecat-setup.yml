@@ -6,9 +6,11 @@ name: RevenueCat setup
 # (RevenueCat v2 secret key, project configuration read/write). Re-runnable.
 
 on:
+  # Pushing a revenuecat-calmlock-<anything> tag runs setup + diagnose for
+  # CalmLock, for callers that can push but cannot dispatch workflows.
   push:
-    branches: [feat/calmlock-screentime]
-    paths: [scripts/revenuecat-setup.mjs, scripts/revenuecat-diagnose.mjs, .github/workflows/revenuecat-setup.yml]
+    tags:
+      - "revenuecat-calmlock-*"
   workflow_dispatch:
     inputs:
       variant:
