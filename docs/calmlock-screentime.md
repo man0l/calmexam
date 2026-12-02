@@ -107,6 +107,8 @@ Status on 2026-12-01, read back through the API: `FAMILY_CONTROLS` and `APP_GROU
     - CalmExam's resolved Expo config matches `main`'s except for `extra.variant: 'calmexam'`.
     - `calmlock-ios.yml` and `revenuecat-setup.yml` no longer run on branch pushes. They run from **Run workflow** or a `calmlock-ios-v*` / `revenuecat-calmlock-*` tag.
 
+15. **No tracking code in the CalmLock binary (SLA-1825, 2026-12-02).** `withoutTrackingOnIos` in `app.config.ts` edits CalmLock's Podfile so `react-native-appsflyer` (a React Native module) and `expo-tracking-transparency` (an Expo module) are no longer autolinked: `use_expo_modules!({ exclude: [...] })` plus `--exclude` on the `react-native-config` command. Prebuild fails if the Podfile template changes and either edit doesn't apply. On Linux, the resolved modules for iOS no longer list either package, and CalmExam's introspected config is unchanged. JS is safe: `attribution.ts` only `require`s them inside functions that CalmLock never calls (`startAttribution` and `askTracking` run only in CalmExam's flow). Android is unaffected, since CalmLock Android isn't released.
+
 ## On-device test plan
 
 | # | Step | Expected |
