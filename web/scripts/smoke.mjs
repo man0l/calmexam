@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Build a copy with an empty build-time manifest so the "no manifest" checks don't depend on committed screenshots.
@@ -12,7 +12,7 @@ const smokeOut = join(here, '../dist/worker-smoke.js');
 mkdirSync(join(here, '../dist'), { recursive: true });
 writeFileSync(emptyManifest, JSON.stringify({ screens: [], og: false, version: '' }));
 execFileSync(process.execPath, [join(here, '../build.mjs')], { env: { ...process.env, SCREENS_MANIFEST: emptyManifest, OUTFILE: smokeOut }, stdio: 'ignore' });
-const worker = (await import(smokeOut)).default;
+const worker = (await import(pathToFileURL(smokeOut).href)).default;
 const previewDir = join(here, '../dist/preview');
 mkdirSync(previewDir, { recursive: true });
 
@@ -78,22 +78,24 @@ async function call(path, init = {}, host = 'calmexam.com') {
 }
 
 const countProblems = (h) => (h.match(/<li class="problem" data-id="[a-z]/g) || []).length;
+const prompts = (h) => [...h.matchAll(/<p class="prompt">([^<]*)<\/p>/g)].map((m) => m[1]);
+const noDupes = (h) => new Set(prompts(h)).size === prompts(h).length;
+const PAGE_PROBLEMS = 25;
 
 // Home
 {
   const r = await call('/');
   const h = await r.text();
   check('home 200', r.status === 200);
-  check('home waitlist form', h.includes('action="/api/waitlist"') && h.includes('name="email"') && h.includes('name="platform"'));
-  check('home badges', h.includes('/assets/badges/app-store-badge.svg') && h.includes('/assets/badges/google-play-badge.png') && h.includes('Android coming soon'));
-  check('home app store link', h.includes('https://apps.apple.com/app/calmexam/id6836514358') && h.includes('<meta name="apple-itunes-app" content="app-id=6836514358">'));
+  check('home no waitlist form', !h.includes('action="/api/waitlist"') && !h.includes('Android coming soon'));
+  check('home badges', h.includes('/assets/badges/app-store-badge.svg') && h.includes('/assets/badges/google-play-badge.png'));
+  check('home google play link', h.includes('href="https://play.google.com/store/apps/details?id=com.balkanbit.calmexam"'));
+  check('home app store link', h.includes('https://apps.apple.com/app/calmexam/id6836514358') && h.includes('<meta name="apple-itunes-app" content="app-id=6836514358, app-argument=https://calmexam.com/">'));
   check('home 3 problems', countProblems(h) === 3, String(countProblems(h)));
   check('home gallery 6 screens', (h.match(/<figure>/g) || []).length === 6);
   check('home cache header', r.headers.get('cache-control') === 'public, max-age=600');
   check('home FAQ JSON-LD', h.includes('"FAQPage"'));
   writeFileSync(join(previewDir, 'home.html'), h);
-  const j = await (await call('/?joined=1')).text();
-  check('home joined message', j.includes("you're on the list"));
 }
 
 // Hubs + topics
@@ -103,15 +105,103 @@ const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 check('sitemap 200', sitemapRes.status === 200 && sitemapRes.headers.get('content-type').includes('xml'));
 const hubs = ['/sat-math-practice-test', '/ap-calculus-practice-test', '/a-level-maths-practice-questions'];
 const topicLocs = locs.filter((l) => l.endsWith('-practice-problems'));
-check('sitemap has 21 topics', topicLocs.length === 21, String(topicLocs.length));
+check('sitemap has 36 topics', topicLocs.length === 36, String(topicLocs.length));
+check('sitemap lastmod is fixed', [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].every((m) => m[1] === '2026-11-25'));
+const landings = ['/sat-math-questions', '/hard-sat-math-questions', '/easy-sat-math-questions', '/desmos-sat-math', '/ap-calc-ab-frq', '/ap-calculus-ab-practice-questions', '/edexcel-a-level-maths-practice-questions', '/aqa-a-level-maths-practice-questions', '/ocr-a-level-maths-practice-questions'];
+for (const p of landings) check(`sitemap lists ${p}`, locs.includes('https://calmexam.com' + p));
 check('sitemap absolute https', locs.every((l) => l.startsWith('https://calmexam.com/')));
 for (const p of [...hubs, '/privacy', '/terms', '/']) check(`sitemap lists ${p}`, locs.includes('https://calmexam.com' + (p === '/' ? '/' : p)));
+
+// i18n: English is unchanged on the apex; other locales live under prefixes and only appear once live and translated.
+{
+  const PREVIEW = 'calmexam-preview.example.workers.dev';
+  const L = [
+    { prefix: 'ar', lang: 'ar', dir: 'rtl', cc: 'sa', badge: 'ar', stub: 'العربية' },
+    { prefix: 'pt-br', lang: 'pt-BR', dir: 'ltr', cc: 'br', badge: 'pt-br', stub: 'Português (Brasil)' },
+    { prefix: 'pt-pt', lang: 'pt-PT', dir: 'ltr', cc: 'pt', badge: 'pt-pt', stub: 'Português (Portugal)' },
+    { prefix: 'es', lang: 'es', dir: 'ltr', cc: 'mx', badge: 'es', stub: 'Español' },
+    { prefix: 'ko', lang: 'ko', dir: 'ltr', cc: 'kr', badge: 'ko', stub: '한국어' },
+    { prefix: 'vi', lang: 'vi', dir: 'ltr', cc: 'vn', badge: 'vi', stub: 'Tiếng Việt' },
+  ];
+  const attr = (h, re) => (h.match(re) || [])[1];
+
+  const en = await (await call('/')).text();
+  check('i18n en: html lang/dir', en.includes('<html lang="en" dir="ltr">'));
+  check('i18n en prod: switcher in header and footer, no banner, no locale alternates', (en.match(/<details class="lang /g) || []).length === 2 && !en.includes('<div class="langbar"') && !/<link rel="alternate" hreflang="(ar|es|ko|vi|pt)/.test(en));
+  check('i18n en prod: canonical unprefixed', en.includes('<link rel="canonical" href="https://calmexam.com/">'));
+  check('i18n en prod: sitemap has no locale urls', !/<loc>https:\/\/calmexam.com\/(ar|es|ko|vi|pt-br|pt-pt)[\/<]/.test(sitemap) && !sitemap.includes('xhtml:link'));
+
+  // Production: locale pages exist but stay out of the index until the locale is live and translated.
+  for (const l of L) {
+    const r = await call(`/${l.prefix}`);
+    const h = await r.text();
+    check(`i18n prod /${l.prefix} 200 noindex`, r.status === 200 && h.includes('<meta name="robots" content="noindex">') && !h.includes('rel="canonical"') && !h.includes('hreflang="x-default"'));
+  }
+
+  // Preview host: every locale is served, with the full hreflang set and a language switcher.
+  const TRANSLATED = ['ar', 'pt-br', 'pt-pt', 'es', 'ko', 'vi'];
+  const hreflangs = (h) => Object.fromEntries([...h.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]]));
+  for (const l of L) {
+    const r = await call(`/${l.prefix}`, {}, PREVIEW);
+    const h = await r.text();
+    check(`i18n /${l.prefix} 200`, r.status === 200, String(r.status));
+    check(`i18n /${l.prefix} html lang/dir`, h.includes(`<html lang="${l.lang}" dir="${l.dir}">`), attr(h, /<html ([^>]*)>/));
+    check(`i18n /${l.prefix} content-language`, r.headers.get('content-language') === l.lang);
+    check(`i18n /${l.prefix} canonical + og:locale`, h.includes(`<link rel="canonical" href="https://calmexam.com/${l.prefix}">`) && h.includes('property="og:locale"'));
+    if (TRANSLATED.includes(l.prefix)) {
+      check(`i18n /${l.prefix} translated home (no English fallback)`, !h.includes('never wrong</em>') && !h.includes('i18n wiring check') && !h.includes('Start practising'));
+      const tpr = await call(`/${l.prefix}/sat-math/quadratics-practice-problems`, {}, PREVIEW); const tp = await tpr.text();
+      check(`i18n /${l.prefix} translated topic page`, tpr.status === 200 && !tp.includes('Common quadratics mistakes') && !tp.includes('Exam tip:') && tp.includes(`<html lang="${l.lang}"`));
+    } else {
+      check(`i18n /${l.prefix} stub string`, h.includes(`data-i18n-stub>[${l.stub}] i18n wiring check`));
+      check(`i18n /${l.prefix} falls back to English copy`, h.includes('never wrong</em>'));
+    }
+    check(`i18n /${l.prefix} app store storefront`, h.includes(`href="https://apps.apple.com/${l.cc}/app/calmexam/id6836514358"`) && !h.includes('href="https://apps.apple.com/app/calmexam'));
+    check(`i18n /${l.prefix} localized badge`, h.includes(`/assets/badges/app-store-badge-${l.badge}.svg`));
+    const b = await call(`/assets/badges/app-store-badge-${l.badge}.svg`, {}, PREVIEW);
+    check(`i18n badge ${l.badge} served`, b.status === 200 && b.headers.get('content-type') === 'image/svg+xml' && (await b.text()).includes('<svg'));
+    check(`i18n /${l.prefix} switcher`, (h.match(/<details class="lang /g) || []).length === 2 && h.includes('href="/"') && h.includes(`href="/${l.prefix}" hreflang`));
+    check(`i18n /${l.prefix} internal links stay in locale`, h.includes(`href="/${l.prefix}/sat-math-practice-test"`) && h.includes(`href="/${l.prefix}/privacy"`) && h.includes('play.google.com/store/apps/details?id=com.balkanbit.calmexam&amp;hl='));
+    check(`i18n /${l.prefix} JSON-LD inLanguage`, h.includes(`"inLanguage":"${l.lang}"`));
+    check(`i18n /${l.prefix} noindex header on preview`, r.headers.get('x-robots-tag') === 'noindex');
+    check(`i18n /${l.prefix} client strings + banner data`, h.includes('var T={') && h.includes('B={"cur":"' + (l.prefix === 'pt-br' ? 'pt-br' : l.prefix === 'pt-pt' ? 'pt-pt' : l.prefix)));
+  }
+  const ar = await (await call('/ar', {}, PREVIEW)).text();
+  const alts = hreflangs(ar);
+  check('i18n hreflang: self + x-default', alts['ar'] === 'https://calmexam.com/ar' && alts['x-default'] === 'https://calmexam.com/' && alts['en'] === 'https://calmexam.com/');
+  check('i18n hreflang: ar region aliases', ['ar-EG', 'ar-SA', 'ar-AE'].every((k) => alts[k] === 'https://calmexam.com/ar'));
+  check('i18n hreflang: es region aliases', ['es-MX', 'es-CO', 'es-AR', 'es-CL', 'es-PE', 'es-419'].every((k) => alts[k] === 'https://calmexam.com/es'));
+  check('i18n hreflang: pt/ko/vi', alts['pt-BR'] === 'https://calmexam.com/pt-br' && alts['pt-PT'] === 'https://calmexam.com/pt-pt' && alts['ko'] === 'https://calmexam.com/ko' && alts['vi'] === 'https://calmexam.com/vi');
+  const enPrev = await (await call('/', {}, PREVIEW)).text();
+  check('i18n en on preview carries the same alternates', JSON.stringify(hreflangs(enPrev)) === JSON.stringify(alts));
+  const topicAr = await (await call('/ar/sat-math/linear-equations-practice-problems', {}, PREVIEW)).text();
+  check('i18n topic page localized path + alternates', topicAr.includes('rel="canonical" href="https://calmexam.com/ar/sat-math/linear-equations-practice-problems"') && hreflangs(topicAr)['x-default'] === 'https://calmexam.com/sat-math/linear-equations-practice-problems', topicAr.slice(0, 200));
+  check('i18n math stays LTR in RTL', (await (await call('/ar', {}, PREVIEW)).text()).includes('[dir=rtl] .problem .prompt'));
+
+  const smap = await (await call('/sitemap.xml', {}, PREVIEW)).text();
+  check('i18n sitemap: every locale of every page', (smap.match(/<url>/g) || []).length === 7 * locs.length, String((smap.match(/<url>/g) || []).length));
+  check('i18n sitemap: xhtml alternates', smap.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"') && smap.includes('<loc>https://calmexam.com/ar</loc>') && smap.includes('<xhtml:link rel="alternate" hreflang="es-419" href="https://calmexam.com/es"/>') && smap.includes('hreflang="x-default" href="https://calmexam.com/"'));
+  const llms = await (await call('/llms.txt', {}, PREVIEW)).text();
+  check('i18n llms.txt notes', llms.includes('## Languages') && llms.includes('https://calmexam.com/ar') && (await (await call('/llms.txt')).text()).includes('No translated locales are published yet'));
+
+  // No forced redirects: the URL alone picks the locale.
+  const acc = await call('/', { headers: { 'accept-language': 'ar-EG,ar;q=0.9', 'cf-ipcountry': 'EG' }, cf: { country: 'EG' } }, PREVIEW);
+  check('i18n no Accept-Language/IP redirect', acc.status === 200 && !acc.headers.get('location'));
+  const slash = await call('/ar/', {}, PREVIEW);
+  check('i18n trailing slash keeps prefix', slash.status === 301 && slash.headers.get('location') === `https://${PREVIEW}/ar`);
+  check('i18n unknown prefix 404', (await call('/xx/sat-math-practice-test', {}, PREVIEW)).status === 404 && (await call('/en/sat-math-practice-test', {}, PREVIEW)).status === 404);
+  check('i18n locale 404 page stays in locale', (await (await call('/ar/nope', {}, PREVIEW)).text()).includes('<html lang="ar" dir="rtl">'));
+  check('i18n assets are not prefixed', (await call('/ar/sitemap.xml', {}, PREVIEW)).status === 404 && (await call('/ar/favicon.svg', {}, PREVIEW)).status === 404 && (await call('/ar/assets/badges/app-store-badge.svg', {}, PREVIEW)).status === 404);
+  check('i18n api not prefixed', (await call('/ar/api/health', {}, PREVIEW)).status === 404 && (await call('/api/health')).status === 200);
+}
 
 for (const p of hubs) {
   const r = await call(p);
   const h = await r.text();
   check(`hub ${p} 200`, r.status === 200);
-  check(`hub ${p} 10 problems`, countProblems(h) === 10, String(countProblems(h)));
+  check(`hub ${p} ${PAGE_PROBLEMS} problems`, countProblems(h) === PAGE_PROBLEMS, String(countProblems(h)));
+  check(`hub ${p} no duplicate questions`, noDupes(h));
+  check(`hub ${p} core set fixed`, prompts(h).slice(0, 15).join() === prompts(await (await call(p)).text()).slice(0, 15).join());
   check(`hub ${p} schema`, h.includes('"Quiz"') && h.includes('"FAQPage"') && h.includes(`<link rel="canonical" href="https://calmexam.com${p}">`));
   writeFileSync(join(previewDir, p.slice(1) + '.html'), h);
 }
@@ -120,12 +210,27 @@ for (const loc of topicLocs) {
   const p = loc.replace('https://calmexam.com', '');
   const r = await call(p);
   const h = await r.text();
-  const ok = r.status === 200 && countProblems(h) === 10 && h.includes('"Quiz"') && h.includes('"FAQPage"');
+  const ok = r.status === 200 && countProblems(h) === PAGE_PROBLEMS && noDupes(h) && h.includes('"Quiz"') && h.includes('"FAQPage"') && h.includes('"BreadcrumbList"') && h.includes('Exam tip:');
   check(`topic ${p}`, ok, `${r.status} ${countProblems(h)}`);
   if (ok) topicOk++;
   if (p === '/sat-math/quadratics-practice-problems' || p === '/a-level-maths/mechanics-practice-problems') {
     writeFileSync(join(previewDir, p.slice(1).replace('/', '__') + '.html'), h);
   }
+}
+
+check('all topic pages', topicOk === topicLocs.length, `${topicOk}/${topicLocs.length}`);
+for (const p of landings) {
+  const r = await call(p);
+  const h = await r.text();
+  const ok = r.status === 200 && countProblems(h) === PAGE_PROBLEMS && noDupes(h) && h.includes('"FAQPage"') && h.includes('"BreadcrumbList"') && h.includes(`<link rel="canonical" href="https://calmexam.com${p}">`);
+  check(`landing ${p}`, ok, `${r.status} ${countProblems(h)}`);
+  writeFileSync(join(previewDir, p.slice(1) + '.html'), h);
+}
+{
+  const h = await (await call('/hard-sat-math-questions')).text();
+  check('hard page only stretch', (h.match(/<span class="lvl">(Warm-up|Core)<\/span>/g) || []).length === 0);
+  const f = await (await call('/ap-calc-ab-frq')).text();
+  check('frq page only frq', (f.match(/FRQ style<\/span><\/p>/g) || []).length === PAGE_PROBLEMS);
 }
 
 // Static-ish routes
@@ -149,6 +254,13 @@ for (const loc of topicLocs) {
   const nfh = await nf.text();
   check('404', nf.status === 404 && nfh.includes('noindex'));
   writeFileSync(join(previewDir, '404.html'), nfh);
+  const ch = await call('/c/sat-linear-solve/4821');
+  const chh = await ch.text();
+  check('challenge 200', ch.status === 200 && countProblems(chh) === 1 && chh.includes('data-share') && chh.includes('noindex'));
+  check('challenge stable', chh === (await (await call('/c/sat-linear-solve/4821')).text()));
+  writeFileSync(join(previewDir, 'challenge.html'), chh);
+  check('challenge unknown template 404', (await call('/c/nope-template/12')).status === 404);
+  check('challenge bad seed 404', (await call('/c/sat-linear-solve/abc')).status === 404);
   const www = await call('/sat-math-practice-test?x=1', {}, 'www.calmexam.com');
   check('www redirect', www.status === 301 && www.headers.get('location') === 'https://calmexam.com/sat-math-practice-test?x=1');
   const slash = await call('/privacy/');
@@ -273,7 +385,7 @@ const postJson = (path, body) =>
   const out = join(here, '../dist/worker-manifest-test.js');
   writeFileSync(tmp, JSON.stringify({ screens: ['today'], og: false, version: 'build1' }));
   execFileSync(process.execPath, [join(here, '../build.mjs')], { env: { ...process.env, SCREENS_MANIFEST: tmp, OUTFILE: out } });
-  const w2 = (await import(out)).default;
+  const w2 = (await import(pathToFileURL(out).href)).default;
   upstream.manifestThrows = true;
   {
     const h = await (await get(w2, '/')).text();
@@ -284,7 +396,7 @@ const postJson = (path, body) =>
   Date.now = realNow;
 }
 
-console.log(`topics ok: ${topicOk}/21`);
+console.log(`topics ok: ${topicOk}/${topicLocs.length}`);
 console.log(`smoke: ${passed} passed, ${failed} failed`);
 console.log(`previews written to dist/preview/`);
 process.exit(failed ? 1 : 0);

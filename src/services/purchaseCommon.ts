@@ -2,19 +2,26 @@ import type { PlanId, PlanOption } from '../types';
 import { isLock } from './variant';
 
 export const ENTITLEMENT_ID = 'pro';
-export const TRIAL_DAYS = 7;
+export const DEFAULT_TRIAL_DAYS = 7;
 
 const EXAM_PLANS: PlanOption[] = [
-  { id: 'annual', priceString: '$49.99', price: 49.99, currencyCode: 'USD' },
-  { id: 'monthly', priceString: '$7.99', price: 7.99, currencyCode: 'USD' },
+  { id: 'annual', priceString: '$49.99', price: 49.99, currencyCode: 'USD', trialDays: DEFAULT_TRIAL_DAYS },
+  { id: 'monthly', priceString: '$7.99', price: 7.99, currencyCode: 'USD', trialDays: DEFAULT_TRIAL_DAYS },
 ];
 
 const LOCK_PLANS: PlanOption[] = [
-  { id: 'annual', priceString: '$59.99', price: 59.99, currencyCode: 'USD' },
-  { id: 'monthly', priceString: '$9.99', price: 9.99, currencyCode: 'USD' },
+  { id: 'annual', priceString: '$59.99', price: 59.99, currencyCode: 'USD', trialDays: DEFAULT_TRIAL_DAYS },
+  { id: 'monthly', priceString: '$9.99', price: 9.99, currencyCode: 'USD', trialDays: DEFAULT_TRIAL_DAYS },
 ];
 
 export const DEFAULT_PLANS: PlanOption[] = isLock ? LOCK_PLANS : EXAM_PLANS;
+
+const UNIT_DAYS: Record<string, number> = { DAY: 1, WEEK: 7, MONTH: 30, YEAR: 365 };
+
+export function periodDays(unit: string, count: number): number | null {
+  const days = UNIT_DAYS[unit];
+  return days && count > 0 ? days * count : null;
+}
 
 export const PACKAGE_TYPE: Record<PlanId, string> = {
   annual: 'ANNUAL',
@@ -39,4 +46,23 @@ export function perMonthLabel(plan: PlanOption): string | null {
   if (plan.id !== 'annual') return null;
   const formatted = formatMoney(plan.price / 12, plan.currencyCode);
   return formatted ? `${formatted} / month` : null;
+}
+
+export type PaywallSource =
+  | 'onboarding'
+  | 'explain_limit'
+  | 'today_topic'
+  | 'today_plan'
+  | 'settings'
+  | 'demo'
+  | 'lock_apps'
+  | 'lock_home'
+  | 'lock_rules';
+
+export type PaywallOutcome = 'viewed' | 'checkout_cancelled' | 'checkout_failed' | 'purchased';
+
+export interface FunnelAttributes {
+  onboarding_step?: string;
+  paywall_source?: PaywallSource;
+  paywall_outcome?: PaywallOutcome;
 }

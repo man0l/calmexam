@@ -5,7 +5,7 @@ import { Txt } from '../../components/Txt';
 import { addDays, formatShort, todayKey } from '../../services/dates';
 import { PRIVACY_URL, TERMS_URL } from '../../services/legal';
 import { scheduleTrialReminder } from '../../services/notify';
-import { perMonthLabel, TRIAL_DAYS } from '../../services/purchaseCommon';
+import { perMonthLabel, DEFAULT_TRIAL_DAYS } from '../../services/purchaseCommon';
 import { FREE_UNLOCK_MINUTES } from '../../services/unlock';
 import { useSubscription } from '../../store/SubscriptionContext';
 import { useUnlock } from '../../store/UnlockContext';
@@ -15,7 +15,7 @@ import { NightButton, NightShell, NightTop } from './ui/Night';
 import { Stone } from './ui/Stone';
 
 const STORE = Platform.select({ ios: 'App Store', android: 'Google Play', default: 'app store' });
-const LAST_FREE_DAY = TRIAL_DAYS - 2;
+const LAST_FREE_DAY = DEFAULT_TRIAL_DAYS - 2;
 
 function savings(plans: PlanOption[]): number | null {
   const annual = plans.find((p) => p.id === 'annual');
@@ -32,7 +32,7 @@ function steps(plan: PlanOption, app: string): { icon: IconName; title: string; 
     { icon: 'calendar', title: formatShort(addDays(today, LAST_FREE_DAY)), body: `Still free. Cancel in ${STORE} settings in two taps.` },
     {
       icon: 'card',
-      title: formatShort(addDays(today, TRIAL_DAYS)),
+      title: formatShort(addDays(today, DEFAULT_TRIAL_DAYS)),
       body: `You pay ${plan.priceString} a ${plan.id === 'annual' ? 'year' : 'month'}, unless you cancel before.`,
     },
   ];
@@ -93,7 +93,7 @@ export function LockPaywall() {
             disabled={purchasing}
           />
           <Txt variant="caption" align="center" style={{ color: night.faint }}>
-            {`${TRIAL_DAYS} days free, then ${current.priceString} a ${selected === 'annual' ? 'year' : 'month'}. Cancel anytime.`}
+            {`${DEFAULT_TRIAL_DAYS} days free, then ${current.priceString} a ${selected === 'annual' ? 'year' : 'month'}. Cancel anytime.`}
           </Txt>
         </View>
       }

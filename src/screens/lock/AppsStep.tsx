@@ -43,7 +43,7 @@ export function AppsStep({ header, teen, testID, onFull, onSaved }: Props) {
           <Txt variant="small" style={{ color: night.muted }}>
             {choice.categories > 0 ? 'Free locks one app, not a whole category. Tick a single app, or start Pro to lock them all.' : 'Free locks one app. Untick the rest, or start Pro to lock them all.'}
           </Txt>
-          <NightButton testID="apps-pro" variant="link" label="See Pro" onPress={openPaywall} />
+          <NightButton testID="apps-pro" variant="link" label="See Pro" onPress={() => openPaywall('lock_apps')} />
         </NightCard>
       ) : null}
     </NightShell>

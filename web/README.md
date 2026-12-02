@@ -20,13 +20,35 @@ web/
   src/index.ts           router: pages, assets, robots/sitemap, www -> apex 301, /api/*
   src/api.ts             /api/health, /api/problems, /api/waitlist (D1), /api/explain (Workers AI + fallback)
   src/site.ts            URLs: hubs /{exam.hubSlug}, topics /{sat-math|ap-calculus|a-level-maths}/{slug}-practice-problems
-  src/content.ts         page copy, FAQs, per-topic key ideas
+  src/content.ts         hub copy, FAQs, brand, CONTENT_UPDATED (sitemap lastmod)
+  src/topic-copy/*       per-topic key idea, common mistakes, exam tip and FAQs
+  src/landing.ts         keyword landing pages (SAT questions/hard/easy, Desmos, AP FRQ/MCQ, exam boards)
   src/html/*             layout + inlined CSS (styles.ts), inline client JS (client.ts), pages, phone mockups
   scripts/smoke.mjs      Node smoke test of dist/worker.js with fake D1/AI
 ```
-Pages: `/`, 3 hubs, 21 topic pages, `/privacy`, `/terms`, `/robots.txt`, `/sitemap.xml`, `/favicon.svg`, 404.
-Practice pages render 10 problems server-side with a daily seed (days since epoch) and are cached
+Pages: `/`, 3 hubs, 9 landing pages, 36 topic pages, `/privacy`, `/terms`, `/robots.txt`, `/sitemap.xml`, `/favicon.svg`, 404.
+Practice pages render a fixed 15-question core set (constant seed, the same on every crawl) and, below it, a
+10-question daily set (days since epoch) that never repeats a core question. Bump `CONTENT_UPDATED` when copy or
+the question bank changes. Pages are cached
 `public, max-age=600`; API responses are `no-store`.
+
+## Internationalisation
+English stays at the unprefixed URLs. Other locales live under `/ar/`, `/pt-br/`, `/pt-pt/`, `/es/`, `/ko/`, `/vi/`
+(registry: `src/i18n/locales.ts`). The URL alone picks the locale: no Accept-Language or IP redirect, only a
+dismissible suggestion banner.
+- **Chrome and UI strings**: `src/i18n/messages/<locale>.ts`, a partial of `en.ts`. Call `t('key', { vars })`; a missing key
+  falls back to English. `npm run build` prints per-locale coverage and fails on keys English does not have or on
+  `{placeholder}` mismatches; `node scripts/i18n-report.mjs --strict` also fails on missing keys.
+- **Long-form copy** (hub, topic, landing pages, privacy/terms): English stays in `content.ts`, `landing.ts`, `topic-copy/*`
+  and `html/legal.ts`. A locale overrides it field by field in `CONTENT` (`src/i18n/index.ts`), keyed `hub:<examId>`,
+  `topic:<topicId>`, `landing:<slug>`, `legal:privacy`, `legal:terms`.
+- **Publishing**: on calmexam.com a locale page is indexed, listed in `sitemap.xml`/hreflang and offered in the switcher only
+  when the locale has `live: true` and the page has its own copy (`isPublished`); otherwise it serves `noindex`.
+  workers.dev and preview hosts serve everything (always `noindex`) so reviewers can see all locales.
+- **hreflang** lists each locale's language and region aliases (`ar-EG/SA/AE` to `/ar/`, `es-MX/CO/AR/CL/PE/419` to `/es/`) plus `x-default`.
+- **RTL**: `<html dir>` comes from the registry; `styles.ts` uses logical properties, and problems, answer choices and steps stay LTR.
+- **App Store**: `appStoreUrl()` uses the locale's storefront (`apps.apple.com/<cc>/app/...`) and the Apple-supplied
+  localized badge in `assets/badges/app-store-badge-<locale>.svg`.
 
 ## Local development
 ```

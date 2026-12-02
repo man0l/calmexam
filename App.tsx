@@ -17,6 +17,7 @@ import { LockOnboarding, type LockStep } from './src/screens/lock/LockOnboarding
 import { LockPaywall } from './src/screens/lock/LockPaywall';
 import { OnboardingFlow, type OnboardingStep } from './src/screens/onboarding/OnboardingFlow';
 import { PaywallScreen } from './src/screens/PaywallScreen';
+import { askTracking, startAttribution } from './src/services/attribution';
 import { readDemoInsets, type DemoConfig, type DemoId } from './src/services/demo';
 import { applyDemo } from './src/services/demoSeed';
 import { isLock } from './src/services/variant';
@@ -87,8 +88,13 @@ function Root({ demo }: { demo: DemoConfig | null }) {
   const drainShieldTaps = useShieldTaps(navigationRef, isLock && !demo);
 
   useEffect(() => {
-    if (demo?.id === 'paywall') openPaywall();
+    if (demo?.id === 'paywall') openPaywall('demo');
   }, [demo, openPaywall]);
+
+  const onboarded = profileReady && profile.onboarded;
+  useEffect(() => {
+    if (onboarded && !demo && !isLock) void startAttribution();
+  }, [onboarded, demo]);
 
   if (!profileReady || !progressReady || !subReady || !unlockReady) return <View style={styles.root} />;
 
@@ -112,7 +118,7 @@ function Root({ demo }: { demo: DemoConfig | null }) {
             initialStep={id ? DEMO_LOCK_STEPS[id] : undefined}
             seed={demo ? DEMO_SEED : undefined}
             onComplete={() => {
-              if (!subscribed) openPaywall();
+              if (!subscribed) openPaywall('onboarding');
             }}
           />
         ) : (
@@ -121,7 +127,9 @@ function Root({ demo }: { demo: DemoConfig | null }) {
             seed={demo ? DEMO_SEED : undefined}
             placementIndex={id === 'placement' ? 1 : undefined}
             onComplete={() => {
-              if (!subscribed) openPaywall();
+              if (subscribed) return;
+              if (demo) openPaywall('demo');
+              else void askTracking().finally(() => openPaywall('onboarding'));
             }}
           />
         )}

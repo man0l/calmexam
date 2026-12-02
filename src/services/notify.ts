@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { addDays, formatShort, fromKey, todayKey } from './dates';
-import { TRIAL_DAYS } from './purchaseCommon';
+import { DEFAULT_TRIAL_DAYS } from './purchaseCommon';
 
 const TRIAL_REMINDER_ID = 'calmlock.trial-reminder';
 const REMINDER_DAYS_BEFORE = 2;
@@ -21,7 +21,7 @@ export async function requestNotifications(): Promise<boolean> {
 
 export async function scheduleTrialReminder(price: string, period: string): Promise<void> {
   const start = todayKey();
-  const at = fromKey(addDays(start, TRIAL_DAYS - REMINDER_DAYS_BEFORE));
+  const at = fromKey(addDays(start, DEFAULT_TRIAL_DAYS - REMINDER_DAYS_BEFORE));
   at.setHours(REMINDER_HOUR, 0, 0, 0);
   try {
     if (!(await requestNotifications())) return;
@@ -30,7 +30,7 @@ export async function scheduleTrialReminder(price: string, period: string): Prom
       identifier: TRIAL_REMINDER_ID,
       content: {
         title: `Your free week ends in ${REMINDER_DAYS_BEFORE} days`,
-        body: `On ${formatShort(addDays(start, TRIAL_DAYS))} it becomes ${price} a ${period}. To stop it, cancel in ${STORE} settings before then.`,
+        body: `On ${formatShort(addDays(start, DEFAULT_TRIAL_DAYS))} it becomes ${price} a ${period}. To stop it, cancel in ${STORE} settings before then.`,
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
     });

@@ -1,8 +1,12 @@
-import { ExamId, Problem, getTopic, topicsFor } from '../../../src/engine';
+import { Difficulty, ExamId, Problem, QuestionStyle, getTopic, topicsFor } from '../../../src/engine';
+import { locale, t } from '../i18n';
 import { esc } from './util';
 
 const L = 'ABCD';
-const LEVEL = ['', 'Warm-up', 'Core', 'Stretch'];
+
+function level(d: number): string {
+  return ['', t('q.warm'), t('q.core'), t('q.stretch')][d];
+}
 
 /** Server-rendered problem. Must mirror renderProblem() in client.ts. */
 export function problemHtml(p: Problem, i: number): string {
@@ -13,18 +17,18 @@ export function problemHtml(p: Problem, i: number): string {
     )
     .join('');
   const pit = p.pitfalls.length
-    ? `<div class="pit"><h3>Common pitfalls</h3><ul>${p.pitfalls.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>`
+    ? `<div class="pit"><h3>${esc(t('q.pitfalls'))}</h3><ul>${p.pitfalls.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>`
     : '';
   return (
     `<li class="problem" data-id="${esc(p.id)}" data-answer="${p.answerIndex}">` +
-    `<p class="pmeta"><span>Question ${i + 1}</span><span aria-hidden="true">·</span><span>${esc(getTopic(p.topicId)?.name ?? '')}</span><span class="lvl">${LEVEL[p.difficulty]}</span></p>` +
+    `<p class="pmeta"><span>${esc(t('q.question', { n: i + 1 }))}</span><span aria-hidden="true">·</span><span>${esc(getTopic(p.topicId)?.name ?? '')}</span><span class="lvl">${esc(level(p.difficulty))}</span>${p.style === 'frq' ? `<span class="lvl">${esc(t('q.frq'))}</span>` : ''}</p>` +
     `<p class="prompt">${esc(p.prompt)}</p>` +
-    `<div class="choices" role="group" aria-label="Answer choices for question ${i + 1}">${choices}</div>` +
+    `<div class="choices" role="group" aria-label="${esc(t('q.choices', { n: i + 1 }))}">${choices}</div>` +
     `<p class="fb" aria-live="polite"></p>` +
-    `<details class="sol"><summary>Show verified answer and steps</summary>` +
-    `<p class="verified"><b>Verified answer:</b> <span>${L[p.answerIndex]}) ${esc(p.answer)}</span></p>` +
+    `<details class="sol"><summary>${esc(t('q.show'))}</summary>` +
+    `<p class="verified"><b>${esc(t('q.verified'))}</b> <span>${L[p.answerIndex]}) ${esc(p.answer)}</span></p>` +
     `<ol>${p.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>${pit}</details>` +
-    `<div class="explain" hidden><button type="button" class="btn ghost sm" data-explain>Explain my mistake</button><div class="out" aria-live="polite"></div></div>` +
+    `<div class="explain" hidden><button type="button" class="btn ghost sm" data-explain>${esc(t('q.explain'))}</button><div class="out" aria-live="polite"></div></div>` +
     `</li>`
   );
 }
@@ -32,6 +36,8 @@ export function problemHtml(p: Problem, i: number): string {
 export function practiceSection(opts: {
   exam: ExamId;
   topicId?: string;
+  difficulty?: Difficulty[];
+  style?: QuestionStyle;
   problems: Problem[];
   title: string;
   intro: string;
@@ -40,10 +46,10 @@ export function practiceSection(opts: {
   const names: Record<string, string> = {};
   for (const t of topicsFor(opts.exam)) names[t.id] = t.name;
   const hid = opts.headingId ?? 'practice';
-  return `<div data-practice data-exam="${esc(opts.exam)}" data-topic="${esc(opts.topicId ?? '')}" data-count="${opts.problems.length}" data-names="${esc(JSON.stringify(names))}">
+  return `<div data-practice data-exam="${esc(opts.exam)}" data-topic="${esc(opts.topicId ?? '')}" data-difficulty="${esc((opts.difficulty ?? []).join(','))}" data-style="${esc(opts.style ?? '')}" data-count="${opts.problems.length}" data-names="${esc(JSON.stringify(names))}">
 <h2 id="${hid}">${esc(opts.title)}</h2>
 <p class="muted">${opts.intro}</p>
-<div class="setbar"><span class="score" aria-live="polite">${opts.problems.length} questions</span><button type="button" class="btn ghost sm" data-newset>New set</button></div>
+<div class="setbar"><span class="score" aria-live="polite">${esc(t('js.count', { n: opts.problems.length }))}</span><button type="button" class="btn ghost sm" data-newset>${esc(t('q.newSet'))}</button></div>
 <ol class="problems">${opts.problems.map(problemHtml).join('')}</ol>
 </div>`;
 }
@@ -59,7 +65,7 @@ export function quizLd(opts: { name: string; url: string; about: string; level: 
     educationalLevel: opts.level,
     learningResourceType: 'Practice problems',
     isAccessibleForFree: true,
-    inLanguage: 'en',
+    inLanguage: locale().lang,
     provider: { '@type': 'Organization', name: 'CalmExam', url: 'https://calmexam.com' },
     hasPart: opts.problems.map((p) => ({
       '@type': 'Question',

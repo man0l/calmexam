@@ -79,7 +79,7 @@ export function LockHomeScreen() {
             label={`Unlock ${appName} · ${minutes} min`}
             onPress={() => navigation.navigate('Unlock', { app: appName, seed: randomSeed() })}
           />
-          {!subscribed ? <NightButton testID="home-pro" variant="link" label="Lock more apps with Pro" onPress={openPaywall} /> : null}
+          {!subscribed ? <NightButton testID="home-pro" variant="link" label="Lock more apps with Pro" onPress={() => openPaywall('lock_home')} /> : null}
         </NightCard>
       )}
 

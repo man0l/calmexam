@@ -314,7 +314,7 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
             pro={subscribed}
             onQuestions={(questionsPerUnlock) => update({ questionsPerUnlock })}
             onMinutes={(unlockMinutes) => update({ unlockMinutes })}
-            onLocked={openPaywall}
+            onLocked={() => openPaywall('onboarding')}
           />
         </NightShell>
       );

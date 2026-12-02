@@ -1,5 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { withAndroidManifest, withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
+import { withAndroidManifest, type ConfigPlugin } from 'expo/config-plugins';
 
 type Variant = 'calmexam' | 'calmlock';
 
@@ -31,7 +31,25 @@ const BLOCKER_ANDROID_PERMISSIONS = [
   'android.permission.RECEIVE_BOOT_COMPLETED',
 ];
 
+const TRACKING_PLUGINS = ['react-native-appsflyer', 'expo-tracking-transparency'];
+const LOCK_PRIVACY: NonNullable<NonNullable<ExpoConfig['ios']>['privacyManifests']> = {
+  NSPrivacyTracking: false,
+  NSPrivacyAccessedAPITypes: [
+    { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+  ],
+  NSPrivacyCollectedDataTypes: [
+    {
+      NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypePurchaseHistory',
+      NSPrivacyCollectedDataTypeLinked: true,
+      NSPrivacyCollectedDataTypeTracking: false,
+      NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+    },
+  ],
+};
+
 type Plugin = NonNullable<ExpoConfig['plugins']>[number];
+
+const pluginName = (p: Plugin): string => (Array.isArray(p) ? (p[0] as string) : (p as string));
 
 const withoutBlockerOnAndroid: ConfigPlugin = (config) =>
   withAndroidManifest(config, (c) => {
@@ -40,12 +58,6 @@ const withoutBlockerOnAndroid: ConfigPlugin = (config) =>
       app.service = app.service?.filter((s) => !s.$['android:name'].startsWith('expo.modules.appblocker'));
       app.receiver = app.receiver?.filter((r) => !r.$['android:name'].startsWith('expo.modules.appblocker'));
     }
-    return c;
-  });
-
-const withLocalNotificationsOnly: ConfigPlugin = (config) =>
-  withEntitlementsPlist(config, (c) => {
-    delete c.modResults['aps-environment'];
     return c;
   });
 
@@ -79,7 +91,7 @@ const blockerPlugin: Plugin = [
 ];
 
 function lockPlugins(plugins: Plugin[]): Plugin[] {
-  const base = plugins.map((p): Plugin => {
+  const base = plugins.filter((p) => !TRACKING_PLUGINS.includes(pluginName(p))).map((p): Plugin => {
     if (Array.isArray(p) && p[0] === 'expo-splash-screen') {
       return ['expo-splash-screen', { ...(p[1] as object), image: './assets/calmlock/splash-icon.png', backgroundColor: LOCK_BG }];
     }
@@ -91,9 +103,9 @@ function lockPlugins(plugins: Plugin[]): Plugin[] {
 export default ({ config }: ConfigContext): ExpoConfig => {
   const base = config as ExpoConfig;
   if (VARIANT === 'calmexam') {
-    return withLocalNotificationsOnly({ ...base, extra: { ...base.extra, variant: VARIANT } });
+    return { ...base, extra: { ...base.extra, variant: VARIANT } };
   }
-  return withLocalNotificationsOnly(withoutBlockerOnAndroid({
+  return withoutBlockerOnAndroid({
     ...base,
     name: 'CalmLock',
     version: LOCK_VERSION,
@@ -105,6 +117,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       bundleIdentifier: LOCK_ID,
       appleTeamId: APPLE_TEAM,
       deploymentTarget: LOCK_IOS_TARGET,
+      privacyManifests: LOCK_PRIVACY,
       entitlements: { ...base.ios?.entitlements, ...SCREEN_TIME_ENTITLEMENTS },
     },
     android: {
@@ -133,5 +146,5 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       },
     },
-  }));
+  });
 };

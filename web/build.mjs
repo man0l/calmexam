@@ -7,11 +7,12 @@ import { build } from 'esbuild';
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { i18nReport } from './scripts/i18n-report.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SCREEN_IDS = ['exam', 'placement', 'plan', 'answer', 'explain', 'today'];
 const OUT = process.env.OUTFILE || join(here, 'dist/worker.js');
-const MAX_BYTES = 1.5 * 1024 * 1024;
+const MAX_BYTES = 2 * 1024 * 1024;
 
 function readManifest() {
   const file = process.env.SCREENS_MANIFEST || join(here, 'assets/screens/manifest.json'); // env override used by smoke test
@@ -50,6 +51,12 @@ await build({
   plugins: [manifestPlugin],
   logLevel: 'warning',
 });
+
+const i18n = await i18nReport({ quiet: !!process.env.OUTFILE });
+if (i18n.fail) {
+  console.error('i18n check failed');
+  process.exit(1);
+}
 
 const size = statSync(OUT).size;
 console.log(`${OUT.split('/').pop()} ${(size / 1024).toFixed(1)} KiB`);

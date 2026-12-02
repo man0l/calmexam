@@ -25,7 +25,7 @@ export function LockRulesScreen({ navigation }: Props) {
         pro={subscribed}
         onQuestions={(questionsPerUnlock) => update({ questionsPerUnlock })}
         onMinutes={(unlockMinutes) => update({ unlockMinutes })}
-        onLocked={openPaywall}
+        onLocked={() => openPaywall('lock_rules')}
       />
       <View style={styles.apps}>
         <View style={styles.head}>

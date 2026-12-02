@@ -15,7 +15,7 @@ export function LockAppsScreen({ navigation }: Props) {
       header={<NightTop onBack={() => navigation.goBack()} />}
       teen={state.audience === 'teen'}
       testID="apps-save"
-      onFull={openPaywall}
+      onFull={() => openPaywall('lock_apps')}
       onSaved={() => navigation.goBack()}
     />
   );

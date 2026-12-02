@@ -39,9 +39,10 @@ export interface PlanOption {
   priceString: string;
   price: number;
   currencyCode: string;
+  trialDays: number | null;
 }
 
-export type SessionKind = 'today' | 'topic' | 'demo';
+export type SessionKind = 'today' | 'topic' | 'night' | 'demo';
 
 export interface SessionParams {
   kind: SessionKind;
