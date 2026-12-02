@@ -1,5 +1,8 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { EditPlanScreen } from '../screens/EditPlanScreen';
+import { LockAppsScreen } from '../screens/lock/LockAppsScreen';
+import { LockRulesScreen } from '../screens/lock/LockRulesScreen';
+import { UnlockChallengeScreen } from '../screens/lock/UnlockChallengeScreen';
 import { PracticeSessionScreen } from '../screens/PracticeSessionScreen';
 import { ReminderScreen } from '../screens/ReminderScreen';
 import { colors } from '../theme';
@@ -12,12 +15,13 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 interface Props {
   initialTab?: keyof TabParamList;
   initialSession?: SessionParams;
+  initialUnlock?: RootStackParamList['Unlock'];
 }
 
-export function RootNavigator({ initialTab, initialSession }: Props) {
+export function RootNavigator({ initialTab, initialSession, initialUnlock }: Props) {
   return (
     <Stack.Navigator
-      initialRouteName={initialSession ? 'Session' : 'Tabs'}
+      initialRouteName={initialUnlock ? 'Unlock' : initialSession ? 'Session' : 'Tabs'}
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
     >
       <Stack.Screen name="Tabs">{() => <TabNavigator initialTab={initialTab} />}</Stack.Screen>
@@ -29,6 +33,14 @@ export function RootNavigator({ initialTab, initialSession }: Props) {
       />
       <Stack.Screen name="EditPlan" component={EditPlanScreen} />
       <Stack.Screen name="Reminder" component={ReminderScreen} options={{ animation: 'slide_from_bottom' }} />
+      <Stack.Screen
+        name="Unlock"
+        component={UnlockChallengeScreen}
+        initialParams={initialUnlock}
+        options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
+      />
+      <Stack.Screen name="LockRules" component={LockRulesScreen} />
+      <Stack.Screen name="LockApps" component={LockAppsScreen} />
     </Stack.Navigator>
   );
 }

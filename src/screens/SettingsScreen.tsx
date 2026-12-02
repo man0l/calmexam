@@ -12,6 +12,7 @@ import { daysUntil, formatLong } from '../services/dates';
 import { PRIVACY_URL, TERMS_URL } from '../services/legal';
 import { presentCustomerCenter } from '../services/purchases';
 import { disableReminder, loadReminder, REMINDER_HOUR, REMINDERS_SUPPORTED } from '../services/reminders';
+import { isLock } from '../services/variant';
 import { useProfile } from '../store/ProfileContext';
 import { useProgress } from '../store/ProgressContext';
 import { useSubscription } from '../store/SubscriptionContext';
@@ -123,7 +124,7 @@ export function SettingsScreen() {
         />
       </Section>
 
-      {REMINDERS_SUPPORTED ? (
+      {REMINDERS_SUPPORTED && !isLock ? (
         <Section title="REMINDERS">
           <Row
             label="Evening problem"

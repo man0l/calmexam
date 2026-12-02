@@ -20,7 +20,7 @@ interface SubscriptionValue {
   paywallVisible: boolean;
   purchasing: boolean;
   message: string | null;
-  subscribe: (plan: PlanId) => Promise<void>;
+  subscribe: (plan: PlanId) => Promise<boolean>;
   restore: () => Promise<void>;
   openPaywall: (source: PaywallSource) => void;
   dismissPaywall: () => void;
@@ -39,6 +39,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
 
   const apply = useCallback((pro: boolean) => {
     setSubscribed(pro);
+    if (pro) setPaywallVisible(false);
     void saveJson(STORAGE_KEYS.entitlement, { pro });
   }, []);
 
@@ -76,9 +77,10 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
         if (result.pro) {
           apply(true);
           setPaywallVisible(false);
-        } else if (result.error) {
-          setMessage(result.error);
+          return true;
         }
+        if (result.error) setMessage(result.error);
+        return false;
       } finally {
         setPurchasing(false);
       }

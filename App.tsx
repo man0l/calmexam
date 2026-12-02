@@ -5,22 +5,27 @@ import {
   Lexend_700Bold,
   useFonts,
 } from '@expo-google-fonts/lexend';
-import { NavigationContainer } from '@react-navigation/native';
+import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext, SafeAreaProvider } from 'react-native-safe-area-context';
+import { useShieldTaps } from './src/hooks/useShieldTaps';
 import { RootNavigator } from './src/navigation/RootNavigator';
-import type { TabParamList } from './src/navigation/types';
+import type { RootStackParamList, TabParamList } from './src/navigation/types';
+import { LockOnboarding, type LockStep } from './src/screens/lock/LockOnboarding';
+import { LockPaywall } from './src/screens/lock/LockPaywall';
 import { OnboardingFlow, type OnboardingStep } from './src/screens/onboarding/OnboardingFlow';
 import { PaywallScreen } from './src/screens/PaywallScreen';
 import { askTracking, startAttribution } from './src/services/attribution';
 import { readDemoInsets, type DemoConfig, type DemoId } from './src/services/demo';
 import { applyDemo } from './src/services/demoSeed';
+import { isLock } from './src/services/variant';
 import { DemoReadyContext } from './src/store/DemoReadyContext';
 import { ProfileProvider, useProfile } from './src/store/ProfileContext';
 import { ProgressProvider, useProgress } from './src/store/ProgressContext';
 import { SubscriptionProvider, useSubscription } from './src/store/SubscriptionContext';
+import { UnlockProvider, useUnlock } from './src/store/UnlockContext';
 import { colors } from './src/theme';
 import type { SessionParams } from './src/types';
 
@@ -42,6 +47,31 @@ const DEMO_STEPS: Partial<Record<DemoId, OnboardingStep>> = {
   plan: 'plan',
 };
 
+const DEMO_LOCK_STEPS: Partial<Record<DemoId, LockStep>> = {
+  'lock-welcome': 'welcome',
+  'lock-who': 'who',
+  'lock-hours': 'hours',
+  'lock-goal': 'goal',
+  'lock-mirror': 'mirror',
+  'lock-how': 'how',
+  'lock-try': 'try',
+  'lock-permission': 'permission',
+  'lock-apps': 'apps',
+  'lock-rules': 'rules',
+};
+
+const DEMO_UNLOCK: Partial<Record<DemoId, NonNullable<RootStackParamList['Unlock']>>> = {
+  unlock: { app: 'Instagram', seed: DEMO_SEED, demo: 'question' },
+  'unlock-wrong': { app: 'Instagram', seed: DEMO_SEED, demo: 'wrong' },
+  'unlock-result': { app: 'Instagram', seed: DEMO_SEED, demo: 'result' },
+  emergency: { app: 'Instagram', seed: DEMO_SEED, demo: 'emergency' },
+};
+
+const navigationRef = createNavigationContainerRef<RootStackParamList>();
+
+const LINKING =
+  isLock && Platform.OS !== 'web' ? { prefixes: ['calmlock://'], config: { screens: { Unlock: 'unlock' } } } : undefined;
+
 function demoSession(id: DemoId | undefined): SessionParams | undefined {
   if (id === 'answer') return { kind: 'topic', topicId: DEMO_TOPIC, seed: DEMO_SEED, demoAnswer: 'wrong' };
   if (id === 'explain') return { kind: 'topic', topicId: DEMO_TOPIC, seed: DEMO_SEED, demoAnswer: 'wrong', demoExplain: true };
@@ -52,8 +82,10 @@ function Root({ demo }: { demo: DemoConfig | null }) {
   const { ready: profileReady, profile } = useProfile();
   const { ready: progressReady } = useProgress();
   const { ready: subReady, subscribed, paywallVisible, openPaywall } = useSubscription();
+  const { ready: unlockReady } = useUnlock();
   const [screenReady, setScreenReady] = useState(false);
   const markReady = useCallback(() => setScreenReady(true), []);
+  const drainShieldTaps = useShieldTaps(navigationRef, isLock && !demo);
 
   useEffect(() => {
     if (demo?.id === 'paywall') openPaywall('demo');
@@ -61,10 +93,10 @@ function Root({ demo }: { demo: DemoConfig | null }) {
 
   const onboarded = profileReady && profile.onboarded;
   useEffect(() => {
-    if (onboarded && !demo) void startAttribution();
+    if (onboarded && !demo && !isLock) void startAttribution();
   }, [onboarded, demo]);
 
-  if (!profileReady || !progressReady || !subReady) return <View style={styles.root} />;
+  if (!profileReady || !progressReady || !subReady || !unlockReady) return <View style={styles.root} />;
 
   const id = demo?.id;
   const ready = !!demo && screenReady && (id !== 'paywall' || paywallVisible);
@@ -72,11 +104,23 @@ function Root({ demo }: { demo: DemoConfig | null }) {
   return (
     <DemoReadyContext.Provider value={markReady}>
       <View style={styles.root} testID={ready ? 'screen-ready' : undefined}>
-        <StatusBar style="dark" />
+        <StatusBar style={isLock ? 'light' : 'dark'} />
         {profile.onboarded ? (
-          <NavigationContainer>
-            <RootNavigator initialTab={id ? DEMO_TABS[id] : undefined} initialSession={demoSession(id)} />
+          <NavigationContainer<RootStackParamList> ref={navigationRef} linking={LINKING} onReady={drainShieldTaps}>
+            <RootNavigator
+              initialTab={id ? DEMO_TABS[id] : undefined}
+              initialSession={demoSession(id)}
+              initialUnlock={id ? DEMO_UNLOCK[id] : undefined}
+            />
           </NavigationContainer>
+        ) : isLock ? (
+          <LockOnboarding
+            initialStep={id ? DEMO_LOCK_STEPS[id] : undefined}
+            seed={demo ? DEMO_SEED : undefined}
+            onComplete={() => {
+              if (!subscribed) openPaywall('onboarding');
+            }}
+          />
         ) : (
           <OnboardingFlow
             initialStep={id ? DEMO_STEPS[id] : undefined}
@@ -91,7 +135,7 @@ function Root({ demo }: { demo: DemoConfig | null }) {
         )}
         {paywallVisible ? (
           <View style={StyleSheet.absoluteFill}>
-            <PaywallScreen />
+            {isLock ? <LockPaywall /> : <PaywallScreen />}
           </View>
         ) : null}
       </View>
@@ -117,7 +161,9 @@ export default function App() {
       <ProfileProvider>
         <ProgressProvider>
           <SubscriptionProvider>
-            <Root demo={demo} />
+            <UnlockProvider>
+              <Root demo={demo} />
+            </UnlockProvider>
           </SubscriptionProvider>
         </ProgressProvider>
       </ProfileProvider>

@@ -6,8 +6,18 @@ name: RevenueCat setup
 # (RevenueCat v2 secret key, project configuration read/write). Re-runnable.
 
 on:
+  # Pushing a revenuecat-calmlock-<anything> tag runs setup + diagnose for
+  # CalmLock, for callers that can push but cannot dispatch workflows.
+  push:
+    tags:
+      - "revenuecat-calmlock-*"
   workflow_dispatch:
     inputs:
+      variant:
+        description: Which app to set up
+        type: choice
+        options: [calmexam, calmlock]
+        default: calmexam
       project_id:
         description: RevenueCat project id (optional if the key sees one project)
         required: false
@@ -32,4 +42,11 @@ jobs:
         env:
           REVENUECAT_SECRET_KEY: ${{ secrets.REVENUECAT_SECRET_KEY }}
           REVENUECAT_PROJECT_ID: ${{ inputs.project_id }}
+          APP_VARIANT: ${{ github.event_name == 'push' && 'calmlock' || inputs.variant }}
           PUSH_TO_STORES: ${{ inputs.push_to_stores && '1' || '' }}
+      - run: node scripts/revenuecat-diagnose.mjs
+        continue-on-error: true
+        env:
+          REVENUECAT_SECRET_KEY: ${{ secrets.REVENUECAT_SECRET_KEY }}
+          REVENUECAT_PROJECT_ID: ${{ inputs.project_id }}
+          APP_VARIANT: ${{ github.event_name == 'push' && 'calmlock' || inputs.variant }}

@@ -6,16 +6,20 @@
 // Env: REVENUECAT_SECRET_KEY (v2 secret key with project configuration
 // read/write), optional REVENUECAT_PROJECT_ID, optional PUSH_TO_STORES=1 to ask
 // RevenueCat to create the App Store / Play products (needs store credentials
-// connected in RevenueCat).
+// connected in RevenueCat). APP_VARIANT=calmlock adds the CalmLock App Store
+// app and its products to the same project, entitlement and offering.
 
 const API = 'https://api.revenuecat.com/v2';
 const KEY = process.env.REVENUECAT_SECRET_KEY;
-const BUNDLE_ID = 'com.balkanbit.calmexam';
+const LOCK = process.env.APP_VARIANT === 'calmlock';
+const APP_NAME = LOCK ? 'CalmLock' : 'CalmExam';
+const BUNDLE_ID = LOCK ? 'com.balkanbit.calmlock' : 'com.balkanbit.calmexam';
 const ENTITLEMENT = { lookup_key: 'pro', display_name: 'CalmExam Pro' };
 const OFFERING = { lookup_key: 'default', display_name: 'Default' };
+const SKU = LOCK ? 'calmlock_pro' : 'calmexam_pro';
 const PLANS = [
-  { id: 'annual', title: 'CalmExam Pro Yearly', duration: 'P1Y', apple: 'calmexam_pro_annual', play: 'calmexam_pro:annual', pkg: '$rc_annual', position: 1 },
-  { id: 'monthly', title: 'CalmExam Pro Monthly', duration: 'P1M', apple: 'calmexam_pro_monthly', play: 'calmexam_pro:monthly', pkg: '$rc_monthly', position: 2 },
+  { id: 'annual', title: `${APP_NAME} Pro Yearly`, duration: 'P1Y', apple: `${SKU}_annual`, play: `${SKU}:annual`, pkg: '$rc_annual', position: 1 },
+  { id: 'monthly', title: `${APP_NAME} Pro Monthly`, duration: 'P1M', apple: `${SKU}_monthly`, play: `${SKU}:monthly`, pkg: '$rc_monthly', position: 2 },
 ];
 
 if (!KEY) {
@@ -55,11 +59,12 @@ async function projectId() {
 }
 
 async function ensureApp(pid, apps, type, body) {
-  const found = apps.find((a) => a.type === type);
+  const ids = (a) => [a.app_store?.bundle_id, a.play_store?.package_name].filter(Boolean);
+  const found = apps.find((a) => a.type === type && (!body || ids(a).includes(BUNDLE_ID)));
   if (found) return found;
   if (!body) throw new Error(`No ${type} app in the project. Create it in the RevenueCat dashboard and re-run.`);
-  console.log(`creating ${type} app`);
-  return rc('POST', `/projects/${pid}/apps`, { name: 'CalmExam', type, ...body });
+  console.log(`creating ${type} app for ${BUNDLE_ID}`);
+  return rc('POST', `/projects/${pid}/apps`, { name: APP_NAME, type, ...body });
 }
 
 async function ensureProduct(pid, products, app, plan) {
@@ -85,11 +90,13 @@ const pid = await projectId();
 console.log(`project ${pid}`);
 
 const apps = await list(`/projects/${pid}/apps`);
-const targets = [
-  await ensureApp(pid, apps, 'app_store', { app_store: { bundle_id: BUNDLE_ID } }),
-  await ensureApp(pid, apps, 'play_store', { play_store: { package_name: BUNDLE_ID } }),
-  await ensureApp(pid, apps, 'test_store', null),
-];
+const targets = LOCK
+  ? [await ensureApp(pid, apps, 'app_store', { app_store: { bundle_id: BUNDLE_ID } })]
+  : [
+      await ensureApp(pid, apps, 'app_store', { app_store: { bundle_id: BUNDLE_ID } }),
+      await ensureApp(pid, apps, 'play_store', { play_store: { package_name: BUNDLE_ID } }),
+      await ensureApp(pid, apps, 'test_store', null),
+    ];
 
 const products = await list(`/projects/${pid}/products`);
 const byPlan = Object.fromEntries(PLANS.map((p) => [p.id, []]));
@@ -121,7 +128,9 @@ for (const plan of PLANS) {
 }
 console.log(`offering ${offering.lookup_key} is current`);
 
-const SECRET_NAME = { app_store: 'EXPO_PUBLIC_REVENUECAT_IOS_KEY', play_store: 'EXPO_PUBLIC_REVENUECAT_KEY', test_store: 'EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY' };
+const SECRET_NAME = LOCK
+  ? { app_store: 'CALMLOCK_REVENUECAT_IOS_KEY' }
+  : { app_store: 'EXPO_PUBLIC_REVENUECAT_IOS_KEY', play_store: 'EXPO_PUBLIC_REVENUECAT_KEY', test_store: 'EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY' };
 console.log('\nPublic SDK keys (safe to ship in the app). Add them as GitHub Actions secrets:');
 for (const app of targets) {
   const keys = await list(`/projects/${pid}/apps/${app.id}/public_api_keys`);

@@ -4,14 +4,16 @@ import { Icon, type IconName } from '../components/Icon';
 import { PracticeScreen } from '../screens/PracticeScreen';
 import { ProgressScreen } from '../screens/ProgressScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import { LockHomeScreen } from '../screens/lock/LockHomeScreen';
 import { TodayScreen } from '../screens/TodayScreen';
-import { colors, typography } from '../theme';
+import { isLock } from '../services/variant';
+import { colors, night, typography } from '../theme';
 import type { TabParamList } from './types';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
 const ICONS: Record<keyof TabParamList, IconName> = {
-  Today: 'today',
+  Today: isLock ? 'lock' : 'today',
   Practice: 'practice',
   Progress: 'progress',
   Settings: 'settings',
@@ -25,11 +27,11 @@ export function TabNavigator({ initialTab }: { initialTab?: keyof TabParamList }
       initialRouteName={initialTab ?? 'Today'}
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.inkMuted,
+        tabBarActiveTintColor: isLock ? colors.mint : colors.primary,
+        tabBarInactiveTintColor: isLock ? night.faint : colors.inkMuted,
         tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
+          backgroundColor: isLock ? night.bgDeep : colors.surface,
+          borderTopColor: isLock ? night.line : colors.border,
           borderTopWidth: 1.5,
           height: 64 + bottom,
           paddingTop: 4,
@@ -37,10 +39,12 @@ export function TabNavigator({ initialTab }: { initialTab?: keyof TabParamList }
         },
         tabBarLabelStyle: typography.tabLabel,
         sceneStyle: { backgroundColor: colors.bg },
-        tabBarIcon: ({ focused }) => <Icon name={ICONS[route.name]} color={focused ? 'primary' : 'inkMuted'} />,
+        tabBarIcon: ({ focused }) => (
+          <Icon name={ICONS[route.name]} color={focused ? (isLock ? 'mint' : 'primary') : isLock ? 'lagoonMuted' : 'inkMuted'} />
+        ),
       })}
     >
-      <Tab.Screen name="Today" component={TodayScreen} />
+      <Tab.Screen name="Today" component={isLock ? LockHomeScreen : TodayScreen} />
       <Tab.Screen name="Practice" component={PracticeScreen} />
       <Tab.Screen name="Progress" component={ProgressScreen} />
       <Tab.Screen name="Settings" component={SettingsScreen} />

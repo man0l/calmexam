@@ -5,13 +5,16 @@
   "private": true,
   "scripts": {
     "start": "expo start",
+    "start:lock": "APP_VARIANT=calmlock expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
+    "web:lock": "APP_VARIANT=calmlock expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "verify:engine": "tsx scripts/verify-engine.ts",
-    "export:web": "expo export --platform web"
+    "export:web": "expo export --platform web",
+    "export:web:lock": "APP_VARIANT=calmlock expo export --platform web"
   },
   "dependencies": {
     "@expo-google-fonts/lexend": "^0.4.1",
@@ -20,6 +23,7 @@
     "@react-navigation/native": "^7.3.1",
     "@react-navigation/native-stack": "^7.3.1",
     "expo": "~56.0.12",
+    "expo-app-blocker": "^0.1.79",
     "expo-build-properties": "~56.0.27",
     "expo-constants": "~56.0.27",
     "expo-font": "~56.0.7",
@@ -47,5 +51,14 @@
     "eslint-config-expo": "~56.0.4",
     "tsx": "^4.20.0",
     "typescript": "~6.0.3"
+  },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": [
+          "expo-app-blocker"
+        ]
+      }
+    }
   }
 }
