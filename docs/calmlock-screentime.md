@@ -95,6 +95,7 @@ Status on 2026-12-01, read back through the API: `FAMILY_CONTROLS` and `APP_GROU
    - RevenueCat (same project as CalmExam, `projd00e2759`): a CalmLock App Store app for `com.balkanbit.calmlock`, both products attached to the `pro` entitlement and to the `$rc_annual` / `$rc_monthly` packages of the current `default` offering. `scripts/revenuecat-setup.mjs` takes `APP_VARIANT=calmlock`; the RevenueCat setup workflow runs it on pushes to this branch because the CI token can't dispatch workflows.
    - `calmlock-ios.yml` falls back to the public SDK key `appl_jbZMzFmqmNtECYrwiqsCtHCHWza` when the secret is missing. Public SDK keys are meant to ship inside the app.
    - Still manual: RevenueCat needs the App Store **In-App Purchase key** (.p8) on the CalmLock app (Project settings → Apps → CalmLock) to validate StoreKit 2 purchases. The key that CalmExam uses works for every app on the team.
+10. **Opal-style picking on TestFlight:** 1.0.0 (10), commit `7d65b52`, [run 46834217696](https://github.com/man0l/calmexam/actions/runs/46834217696), uploaded 2026-12-02 07:56 UTC, processing `VALID`, internal state `IN_BETA_TESTING`. This was the first macOS compile of `modules/locked-apps/` (the native icon view), and it archived and signed without changes. 1.0.0 (9) has the paywall fixes and the free tier, but still uses the two-step picking.
 
 ## On-device test plan
 
