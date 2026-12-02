@@ -139,7 +139,7 @@ for (const p of [...hubs, '/privacy', '/terms', '/']) check(`sitemap lists ${p}`
   }
 
   // Preview host: every locale is served, with the full hreflang set and a language switcher.
-  const TRANSLATED = ['ar', 'pt-br', 'pt-pt'];
+  const TRANSLATED = ['ar', 'pt-br', 'pt-pt', 'es'];
   const hreflangs = (h) => Object.fromEntries([...h.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]]));
   for (const l of L) {
     const r = await call(`/${l.prefix}`, {}, PREVIEW);
