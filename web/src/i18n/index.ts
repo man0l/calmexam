@@ -10,6 +10,8 @@ import { AR_CONTENT } from './content/ar';
 import { PTBR_CONTENT } from './content/pt-br';
 import { PTPT_CONTENT } from './content/pt-pt';
 import { ES_CONTENT } from './content/es';
+import { KO_CONTENT } from './content/ko';
+import { VI_CONTENT } from './content/vi';
 
 export * from './locales';
 export type Messages = Record<string, string>;
@@ -49,7 +51,7 @@ export function isProd(host = ctx.host): boolean {
  * Each value is a partial of the English object and is merged over it, so a locale can translate one field at a time.
  * Filled in by the per-locale translation tasks; empty in the foundation.
  */
-export const CONTENT: Partial<Record<LocaleCode, Record<string, unknown>>> = { ar: AR_CONTENT, 'pt-br': PTBR_CONTENT, 'pt-pt': PTPT_CONTENT, es: ES_CONTENT };
+export const CONTENT: Partial<Record<LocaleCode, Record<string, unknown>>> = { ar: AR_CONTENT, 'pt-br': PTBR_CONTENT, 'pt-pt': PTPT_CONTENT, es: ES_CONTENT, ko: KO_CONTENT, vi: VI_CONTENT };
 
 export function localized<T extends object>(key: string, en: T, loc: LocaleCode = ctx.locale.code): T {
   const over = loc === 'en' ? undefined : (CONTENT[loc]?.[key] as Partial<T> | undefined);
