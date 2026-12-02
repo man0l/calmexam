@@ -104,7 +104,9 @@ const sitemap = await sitemapRes.text();
 const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 check('sitemap 200', sitemapRes.status === 200 && sitemapRes.headers.get('content-type').includes('xml'));
 const hubs = ['/sat-math-practice-test', '/ap-calculus-practice-test', '/a-level-maths-practice-questions'];
-const topicLocs = locs.filter((l) => l.endsWith('-practice-problems'));
+const LOCALE_URL = /^https:\/\/calmexam\.com\/(ar|es|ko|vi|pt-br|pt-pt)(\/|$)/;
+const baseLocs = locs.filter((l) => !LOCALE_URL.test(l));
+const topicLocs = baseLocs.filter((l) => l.endsWith('-practice-problems'));
 check('sitemap has 36 topics', topicLocs.length === 36, String(topicLocs.length));
 check('sitemap lastmod is fixed', [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].every((m) => m[1] === '2026-11-25'));
 const landings = ['/sat-math-questions', '/hard-sat-math-questions', '/easy-sat-math-questions', '/desmos-sat-math', '/ap-calc-ab-frq', '/ap-calculus-ab-practice-questions', '/edexcel-a-level-maths-practice-questions', '/aqa-a-level-maths-practice-questions', '/ocr-a-level-maths-practice-questions'];
@@ -127,15 +129,15 @@ for (const p of [...hubs, '/privacy', '/terms', '/']) check(`sitemap lists ${p}`
 
   const en = await (await call('/')).text();
   check('i18n en: html lang/dir', en.includes('<html lang="en" dir="ltr">'));
-  check('i18n en prod: switcher in header and footer, no banner, no locale alternates', (en.match(/<details class="lang /g) || []).length === 2 && !en.includes('<div class="langbar"') && !/<link rel="alternate" hreflang="(ar|es|ko|vi|pt)/.test(en));
+  check('i18n en prod: switcher in header and footer, hidden suggestion banner, locale alternates', (en.match(/<details class="lang /g) || []).length === 2 && en.includes('<div class="langbar" data-langbar hidden>') && /<link rel="alternate" hreflang="ar"/.test(en) && en.includes('hreflang="x-default"'));
   check('i18n en prod: canonical unprefixed', en.includes('<link rel="canonical" href="https://calmexam.com/">'));
-  check('i18n en prod: sitemap has no locale urls', !/<loc>https:\/\/calmexam.com\/(ar|es|ko|vi|pt-br|pt-pt)[\/<]/.test(sitemap) && !sitemap.includes('xhtml:link'));
+  check('i18n en prod: sitemap lists every locale url', ['ar','pt-br','pt-pt','es','ko','vi'].every((p) => locs.includes(`https://calmexam.com/${p}`) && locs.includes(`https://calmexam.com/${p}/sat-math/quadratics-practice-problems`)) && sitemap.includes('xhtml:link'), String(locs.length));
 
-  // Production: locale pages exist but stay out of the index until the locale is live and translated.
+  // Production: every locale is live and translated, so its pages are indexable with canonical + hreflang.
   for (const l of L) {
     const r = await call(`/${l.prefix}`);
     const h = await r.text();
-    check(`i18n prod /${l.prefix} 200 noindex`, r.status === 200 && h.includes('<meta name="robots" content="noindex">') && !h.includes('rel="canonical"') && !h.includes('hreflang="x-default"'));
+    check(`i18n prod /${l.prefix} 200 indexable`, r.status === 200 && !h.includes('<meta name="robots" content="noindex">') && r.headers.get('x-robots-tag') !== 'noindex' && h.includes(`<link rel="canonical" href="https://calmexam.com/${l.prefix}">`) && h.includes('hreflang="x-default"'));
   }
 
   // Preview host: every locale is served, with the full hreflang set and a language switcher.
@@ -179,10 +181,10 @@ for (const p of [...hubs, '/privacy', '/terms', '/']) check(`sitemap lists ${p}`
   check('i18n math stays LTR in RTL', (await (await call('/ar', {}, PREVIEW)).text()).includes('[dir=rtl] .problem .prompt'));
 
   const smap = await (await call('/sitemap.xml', {}, PREVIEW)).text();
-  check('i18n sitemap: every locale of every page', (smap.match(/<url>/g) || []).length === 7 * locs.length, String((smap.match(/<url>/g) || []).length));
+  check('i18n sitemap: every locale of every page', (smap.match(/<url>/g) || []).length === 7 * baseLocs.length, String((smap.match(/<url>/g) || []).length));
   check('i18n sitemap: xhtml alternates', smap.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"') && smap.includes('<loc>https://calmexam.com/ar</loc>') && smap.includes('<xhtml:link rel="alternate" hreflang="es-419" href="https://calmexam.com/es"/>') && smap.includes('hreflang="x-default" href="https://calmexam.com/"'));
   const llms = await (await call('/llms.txt', {}, PREVIEW)).text();
-  check('i18n llms.txt notes', llms.includes('## Languages') && llms.includes('https://calmexam.com/ar') && (await (await call('/llms.txt')).text()).includes('No translated locales are published yet'));
+  check('i18n llms.txt notes', llms.includes('## Languages') && llms.includes('https://calmexam.com/ar') && (await (await call('/llms.txt')).text()).includes('https://calmexam.com/ar'));
 
   // No forced redirects: the URL alone picks the locale.
   const acc = await call('/', { headers: { 'accept-language': 'ar-EG,ar;q=0.9', 'cf-ipcountry': 'EG' }, cf: { country: 'EG' } }, PREVIEW);
