@@ -1,0 +1,33 @@
+name: CalmLock store screenshots
+
+# Captures the CalmLock web demo screens (?demo=<id>) and frames them with a
+# caption at the 6.9-inch iPhone size (1320x2868). Push a calmlock-screens-<anything>
+# tag (the CI token cannot dispatch workflows), then download the artifact and
+# commit it to store/calmlock/screenshots/en-US.
+
+on:
+  push:
+    tags:
+      - "calmlock-screens-*"
+  workflow_dispatch:
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx expo export --platform web
+        env:
+          APP_VARIANT: calmlock
+      - run: npm i --no-save @playwright/test@1.61.1 && npx playwright install --with-deps chromium
+      - run: node scripts/calmlock-store-screens.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: calmlock-store-screens
+          path: store/calmlock/screenshots/
