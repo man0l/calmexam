@@ -1,5 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { withAndroidManifest, type ConfigPlugin } from 'expo/config-plugins';
+import { withAndroidManifest, withPodfile, type ConfigPlugin } from 'expo/config-plugins';
 
 type Variant = 'calmexam' | 'calmlock';
 
@@ -50,6 +50,22 @@ const LOCK_PRIVACY: NonNullable<NonNullable<ExpoConfig['ios']>['privacyManifests
 type Plugin = NonNullable<ExpoConfig['plugins']>[number];
 
 const pluginName = (p: Plugin): string => (Array.isArray(p) ? (p[0] as string) : (p as string));
+
+const quoted = (names: string[]): string => names.map((n) => `'${n}'`).join(', ');
+
+const withoutTrackingOnIos: ConfigPlugin = (config) =>
+  withPodfile(config, (c) => {
+    const expoExclude = `use_expo_modules!({ exclude: [${quoted(TRACKING_PLUGINS)}] })`;
+    const nativeExclude = `'--exclude', ${quoted(TRACKING_PLUGINS)}`;
+    const podfile = c.modResults.contents
+      .replace(/use_expo_modules!\s*$/m, expoExclude)
+      .replace(/('--platform',\s*'ios')(\s*\])/, `$1, ${nativeExclude}$2`);
+    if (!podfile.includes(expoExclude) || !podfile.includes(nativeExclude)) {
+      throw new Error('CalmLock: could not exclude the tracking modules from the Podfile');
+    }
+    c.modResults.contents = podfile;
+    return c;
+  });
 
 const withoutBlockerOnAndroid: ConfigPlugin = (config) =>
   withAndroidManifest(config, (c) => {
@@ -105,7 +121,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   if (VARIANT === 'calmexam') {
     return { ...base, extra: { ...base.extra, variant: VARIANT } };
   }
-  return withoutBlockerOnAndroid({
+  return withoutTrackingOnIos(withoutBlockerOnAndroid({
     ...base,
     name: 'CalmLock',
     version: LOCK_VERSION,
@@ -146,5 +162,5 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       },
     },
-  });
+  }));
 };
