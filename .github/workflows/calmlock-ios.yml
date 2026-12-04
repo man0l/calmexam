@@ -143,6 +143,34 @@ jobs:
           echo "Exported: $IPA"
           echo "IOS_IPA=$IPA" >> "$GITHUB_ENV"
 
+      - name: Check Family Controls on every Screen Time binary
+        run: |
+          rm -rf build/ipa && mkdir -p build/ipa && unzip -q "$IOS_IPA" -d build/ipa
+          APP=$(ls -d build/ipa/Payload/*.app | head -1)
+          CHECKED=0
+          FAILED=0
+          for B in "$APP" "$APP"/PlugIns/*.appex; do
+            [ -d "$B" ] || continue
+            EXE="$B/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$B/Info.plist")"
+            otool -L "$EXE" | grep -qE '/(FamilyControls|ManagedSettings|ManagedSettingsUI|DeviceActivity)\.framework/' || continue
+            CHECKED=$((CHECKED + 1))
+            codesign -d --entitlements - --xml "$B" > build/entitlements.plist 2>/dev/null
+            FC=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.family-controls' build/entitlements.plist 2>/dev/null || true)
+            APP_GROUPS=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups' build/entitlements.plist 2>/dev/null || true)
+            if [ "$FC" = "true" ] && echo "$APP_GROUPS" | grep -q "group.$BUNDLE_ID"; then
+              echo "$(basename "$B"): family-controls and App Group signed"
+            else
+              echo "::error::$(basename "$B") uses Screen Time APIs but is signed without com.apple.developer.family-controls or group.$BUNDLE_ID"
+              FAILED=1
+            fi
+          done
+          if [ "$CHECKED" -lt 4 ]; then
+            echo "::error::Expected the app and 3 extensions to use Screen Time APIs, found $CHECKED"
+            FAILED=1
+          fi
+          rm -rf build/ipa build/entitlements.plist
+          exit $FAILED
+
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v7
         with:
