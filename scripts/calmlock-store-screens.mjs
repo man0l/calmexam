@@ -12,7 +12,6 @@ const SHOTS = [
   ['04-home', 'today', 'Your apps stay locked by default'],
   ['05-rules', 'lock-rules', 'Set your own unlock rules'],
   ['06-wrong', 'unlock-wrong', 'Calm feedback and one more try'],
-  ['07-pro', 'paywall', 'Free for one app, Pro for all'],
 ];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
 
