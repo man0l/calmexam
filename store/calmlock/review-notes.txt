@@ -1,0 +1,22 @@
+No account or sign-in is needed.
+
+CalmLock locks apps the user picks with Apple's Screen Time API (Family Controls, individual authorization, Distribution entitlement granted to team UTVHQM5W5U). Screen Time APIs only work on a physical iPhone, not in the Simulator.
+
+HOW TO TEST (iPhone with iOS 16.4+)
+1. Finish onboarding. On "Connect to Screen Time", tap Continue: the system Screen Time sheet appears, then the notification prompt. Please allow both. Notifications are how a locked app's shield opens CalmLock, since Apple doesn't let a shield open its parent app directly.
+2. On "Which apps pull you in?", tick one app (for example Safari or any installed app) in Apple's embedded picker and tap "Lock 1 app". The free plan locks one app; Pro allows more apps and categories.
+3. Open the locked app: the CalmLock shield ("Locked for now") appears. Tap "Earn time".
+4. A "Your question is ready" notification arrives. Tap it: CalmLock opens on the unlock screen with an SAT Math question.
+5. Answer correctly: the app unlocks for 10 minutes (free) and the Home tab shows a countdown.
+6. When the minutes run out, the shield comes back on its own (DeviceActivityMonitor extension). An emergency unlock (5 minutes, twice a day, after a 30-second wait) is on the unlock screen.
+
+SUBSCRIPTIONS
+CalmLock Pro (calmlock_pro_annual, calmlock_pro_monthly, 7-day free trial) lets users lock any number of apps and categories and choose 5 or 15 minute unlocks. The paywall appears at the end of onboarding, and from "Lock more apps with Pro" on Home or the Rules tab. Restore, Terms of Use and Privacy Policy links are on the paywall.
+
+PRIVACY
+CalmLock only receives opaque Screen Time tokens and never learns which apps are locked. All data stays on the device except purchase status, which RevenueCat checks. No tracking, no ATT prompt, no analytics SDKs.
+
+APP LOGOS (Guideline 5.2.1)
+On onboarding screens, brand marks of popular apps (Instagram, TikTok, Snapchat, WhatsApp, YouTube and others) are shown only to name the kinds of apps a user can lock. CalmLock is not affiliated with these companies, and the description says so. On iOS, the apps actually locked are shown with Apple's own Label(token) icons.
+
+SAT is a trademark of the College Board; CalmLock is not affiliated with it.
