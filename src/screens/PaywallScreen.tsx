@@ -5,7 +5,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { ScreenShell } from '../components/ScreenShell';
 import { TopBar } from '../components/TopBar';
 import { Txt } from '../components/Txt';
-import { formatScore } from '../engine';
+import { formatScore, type Exam } from '../engine';
 import { addDays, formatShort, todayKey } from '../services/dates';
 import { PRIVACY_URL, TERMS_URL } from '../services/legal';
 import { scheduleTrialReminder } from '../services/notify';
@@ -83,6 +83,11 @@ function Compare() {
   );
 }
 
+function goalLabel(exam: Exam, target: number): string {
+  if (exam.id === 'a-level') return `grade ${formatScore(exam.id, target)}`;
+  return `${formatScore(exam.id, target)} out of ${formatScore(exam.id, exam.scale.max)}`;
+}
+
 function planCaption(plan: PlanOption): string {
   const monthly = perMonthLabel(plan);
   const trial = plan.trialDays ? `${plan.trialDays} days free` : null;
@@ -139,7 +144,7 @@ export function PaywallScreen() {
     return () => sub.remove();
   }, [dismissPaywall]);
   const current = plans.find((p) => p.id === selected) ?? plans[0];
-  const target = formatScore(exam.id, plan.projected.target);
+  const goal = goalLabel(exam, plan.projected.target);
   const monthly = perMonthLabel(current);
   const trialDays = current.trialDays;
   const period = selected === 'annual' ? 'year' : 'month';
@@ -199,7 +204,7 @@ export function PaywallScreen() {
     >
       <View style={styles.head}>
         <Txt variant="title" align="center">
-          {`Your plan to ${target} is ready`}
+          {`Your plan to ${goal} is ready`}
         </Txt>
         <Txt variant="body" color="inkMuted" align="center">
           {`${exam.shortName} on ${formatShort(profile.examDate)}. Pro unlocks all of it.`}
