@@ -11,6 +11,11 @@ concurrency:
   cancel-in-progress: false
 
 on:
+  # Pushing android-stage-<N> stages the build from release android-<N>, for
+  # callers that can push but cannot dispatch workflows.
+  push:
+    tags:
+      - 'android-stage-*'
   workflow_dispatch:
     inputs:
       release_tag:
@@ -33,10 +38,12 @@ jobs:
       - name: Resolve version code from release tag
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           # tags look like android-<run_number>, and the release title carries
           # the real Play versionCode as "(v<N>)"
-          title=$(gh release view "${{ inputs.release_tag }}" --json name --jq .name)
+          RELEASE_TAG="${RELEASE_TAG/#android-stage-/android-}"
+          title=$(gh release view "$RELEASE_TAG" --json name --jq .name)
           vc=$(echo "$title" | sed -n 's/.*(v\([0-9]*\)).*/\1/p')
           if [ -z "$vc" ]; then echo "Could not parse version code from '$title'"; exit 1; fi
           echo "VERSION_CODE=$vc" >> "$GITHUB_ENV"

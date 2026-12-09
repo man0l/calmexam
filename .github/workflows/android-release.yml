@@ -5,8 +5,12 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  # Pushing an android-v<version> tag (e.g. android-v1.0.7) builds and uploads
+  # that commit, for callers that can push but cannot dispatch workflows.
   push:
     branches: [main, master]
+    tags:
+      - 'android-v*'
     paths-ignore:
       - 'web/**'
   pull_request:
@@ -35,7 +39,7 @@ jobs:
 
   android:
     needs: quality
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/android-v')
     runs-on: ubuntu-latest
     env:
       EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL || 'https://calmexam.manol-trendafilov.workers.dev/api' }}
