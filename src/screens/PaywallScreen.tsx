@@ -5,9 +5,10 @@ import { Icon, type IconName } from '../components/Icon';
 import { ScreenShell } from '../components/ScreenShell';
 import { TopBar } from '../components/TopBar';
 import { Txt } from '../components/Txt';
-import { formatScore } from '../engine';
+import { formatScore, type Exam } from '../engine';
 import { addDays, formatShort, todayKey } from '../services/dates';
 import { PRIVACY_URL, TERMS_URL } from '../services/legal';
+import { scheduleTrialReminder } from '../services/notify';
 import { perMonthLabel } from '../services/purchaseCommon';
 import { useProfile } from '../store/ProfileContext';
 import { FREE_EXPLANATIONS_PER_DAY } from '../store/ProgressContext';
@@ -23,9 +24,9 @@ function timeline(plan: PlanOption, trialDays: number): { icon: IconName; title:
   return [
     { icon: 'lock', title: 'Today', body: 'Your full plan and unlimited explanations unlock. No payment now.' },
     {
-      icon: 'calendar',
+      icon: 'bell',
       title: formatShort(addDays(today, Math.max(trialDays - 2, 1))),
-      body: `Still free. Cancel in ${STORE} subscriptions in a couple of taps.`,
+      body: `Still free. We’ll remind you if notifications are on. Cancel in ${STORE} in a couple of taps.`,
     },
     {
       icon: 'card',
@@ -33,6 +34,63 @@ function timeline(plan: PlanOption, trialDays: number): { icon: IconName; title:
       body: `You pay ${plan.priceString} a ${period}, unless you cancel before.`,
     },
   ];
+}
+
+const COMPARE: { label: string; free: string | null; pro: string | null }[] = [
+  { label: 'Unlimited practice', free: null, pro: null },
+  { label: 'Explain my mistake', free: `${FREE_EXPLANATIONS_PER_DAY} a day`, pro: 'Unlimited' },
+  { label: 'Every plan topic', free: 'First topic', pro: null },
+];
+
+function Compare({ trialDays }: { trialDays: number | null }) {
+  return (
+    <View style={styles.compare} testID="paywall-compare">
+      <View style={styles.compareRow}>
+        <View style={styles.flex} />
+        <Txt variant="captionStrong" color="inkMuted" align="center" style={styles.compareCell}>
+          BASIC
+        </Txt>
+        <Txt variant="captionStrong" color="primary" align="center" style={styles.compareCell}>
+          PRO
+        </Txt>
+      </View>
+      {COMPARE.map((row) => (
+        <View key={row.label} style={[styles.compareRow, styles.compareLine]}>
+          <Txt variant="small" style={styles.flex}>
+            {row.label}
+          </Txt>
+          <View style={styles.compareCell}>
+            {row.free ? (
+              <Txt variant="caption" color="inkMuted" align="center">
+                {row.free}
+              </Txt>
+            ) : (
+              <Icon name="check" color="inkFaint" size={layout.iconSmall} />
+            )}
+          </View>
+          <View style={styles.compareCell}>
+            {row.pro ? (
+              <Txt variant="caption" color="primary" align="center">
+                {row.pro}
+              </Txt>
+            ) : (
+              <Icon name="check" color="primary" size={layout.iconSmall} />
+            )}
+          </View>
+        </View>
+      ))}
+      {trialDays ? (
+        <Txt variant="caption" color="inkMuted" align="center" style={styles.compareNote}>
+          {`The ${trialDays}-day free trial is full Pro. Cancel and you keep Basic.`}
+        </Txt>
+      ) : null}
+    </View>
+  );
+}
+
+function goalLabel(exam: Exam, target: number): string {
+  if (exam.id === 'a-level') return `grade ${formatScore(exam.id, target)}`;
+  return `${formatScore(exam.id, target)} out of ${formatScore(exam.id, exam.scale.max)}`;
 }
 
 function planCaption(plan: PlanOption): string {
@@ -91,12 +149,14 @@ export function PaywallScreen() {
     return () => sub.remove();
   }, [dismissPaywall]);
   const current = plans.find((p) => p.id === selected) ?? plans[0];
-  const target = formatScore(exam.id, plan.projected.target);
+  const goal = goalLabel(exam, plan.projected.target);
   const monthly = perMonthLabel(current);
   const trialDays = current.trialDays;
-  const billing = `${current.priceString} a ${selected === 'annual' ? 'year' : 'month'}${
-    selected === 'annual' && monthly ? ` (${monthly})` : ''
-  }`;
+  const period = selected === 'annual' ? 'year' : 'month';
+  const billing = `${current.priceString} a ${period}${selected === 'annual' && monthly ? ` (${monthly})` : ''}`;
+  const start = async () => {
+    if ((await subscribe(selected)) && trialDays) void scheduleTrialReminder(current.priceString, period);
+  };
 
   return (
     <ScreenShell
@@ -123,11 +183,11 @@ export function PaywallScreen() {
           ) : null}
           <Button
             testID="paywall-subscribe"
-            label={trialDays ? 'Start my free trial' : 'Subscribe'}
-            onPress={() => subscribe(selected)}
+            label={trialDays ? `Start ${trialDays}-day free trial` : 'Subscribe'}
+            onPress={start}
             loading={purchasing}
           />
-          <Txt variant="caption" color="inkMuted" align="center">
+          <Txt variant="small" align="center">
             {trialDays
               ? `${trialDays} days free, then ${billing}. Cancel anytime.`
               : `${billing}. Renews automatically. Cancel anytime.`}
@@ -149,11 +209,19 @@ export function PaywallScreen() {
     >
       <View style={styles.head}>
         <Txt variant="title" align="center">
-          {trialDays ? `Start your ${trialDays}-day free trial` : 'Unlock your full plan'}
+          {`Your plan to ${goal} is ready`}
         </Txt>
         <Txt variant="body" color="inkMuted" align="center">
-          {`Your plan to ${target} on ${exam.shortName} by ${formatShort(profile.examDate)} is ready.`}
+          {`${exam.shortName} on ${formatShort(profile.examDate)}. Pro unlocks all of it.`}
         </Txt>
+      </View>
+
+      <Compare trialDays={trialDays} />
+
+      <View style={styles.plans}>
+        {plans.map((p) => (
+          <PlanRow key={p.id} plan={p} selected={p.id === selected} onPress={() => setSelected(p.id)} />
+        ))}
       </View>
 
       {trialDays ? (
@@ -177,14 +245,6 @@ export function PaywallScreen() {
         </View>
       ) : null}
 
-      <View style={styles.plans}>
-        {plans.map((p) => (
-          <PlanRow key={p.id} plan={p} selected={p.id === selected} onPress={() => setSelected(p.id)} />
-        ))}
-      </View>
-      <Txt variant="caption" color="inkMuted" align="center" style={styles.message}>
-        {`Practice stays free and unlimited. Pro adds your full plan and unlimited "Explain my mistake" (free: ${FREE_EXPLANATIONS_PER_DAY} a day).`}
-      </Txt>
       {message ? (
         <Txt variant="small" color="inkMuted" align="center" style={styles.message}>
           {message}
@@ -198,7 +258,20 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   restore: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.sm },
   head: { gap: spacing.xs, marginBottom: spacing.lg, paddingHorizontal: spacing.sm },
-  timeline: { marginBottom: spacing.sm },
+  timeline: { marginTop: spacing.lg },
+  compare: {
+    marginBottom: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.option,
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: colors.border,
+  },
+  compareRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 34 },
+  compareLine: { borderTopWidth: layout.hairline, borderTopColor: colors.border },
+  compareCell: { width: 72, alignItems: 'center' },
+  compareNote: { paddingTop: spacing.sm, borderTopWidth: layout.hairline, borderTopColor: colors.border },
   tlRow: { flexDirection: 'row', gap: spacing.md },
   tlRail: { alignItems: 'center', width: 36 },
   tlIcon: {

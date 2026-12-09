@@ -32,7 +32,11 @@ export interface PurchaseResult {
   pro: boolean;
   cancelled: boolean;
   error: string | null;
+  pending?: boolean;
+  errorCode?: string;
 }
+
+export const ATTRIBUTE_MAX = 500;
 
 export function formatMoney(amount: number, currencyCode: string): string | null {
   try {
@@ -59,10 +63,19 @@ export type PaywallSource =
   | 'lock_home'
   | 'lock_rules';
 
-export type PaywallOutcome = 'viewed' | 'checkout_cancelled' | 'checkout_failed' | 'purchased';
+export type PaywallOutcome =
+  | 'viewed'
+  | 'dismissed'
+  | 'checkout_cancelled'
+  | 'checkout_pending'
+  | 'checkout_failed'
+  | 'purchased';
 
 export interface FunnelAttributes {
+  app_variant?: string;
   onboarding_step?: string;
   paywall_source?: PaywallSource;
   paywall_outcome?: PaywallOutcome;
+  paywall_plan?: PlanId;
+  paywall_error?: string;
 }
