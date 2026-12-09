@@ -42,13 +42,13 @@ const COMPARE: { label: string; free: string | null; pro: string | null }[] = [
   { label: 'Every plan topic', free: 'First topic', pro: null },
 ];
 
-function Compare() {
+function Compare({ trialDays }: { trialDays: number | null }) {
   return (
     <View style={styles.compare} testID="paywall-compare">
       <View style={styles.compareRow}>
         <View style={styles.flex} />
         <Txt variant="captionStrong" color="inkMuted" align="center" style={styles.compareCell}>
-          FREE
+          BASIC
         </Txt>
         <Txt variant="captionStrong" color="primary" align="center" style={styles.compareCell}>
           PRO
@@ -79,6 +79,11 @@ function Compare() {
           </View>
         </View>
       ))}
+      {trialDays ? (
+        <Txt variant="caption" color="inkMuted" align="center" style={styles.compareNote}>
+          {`The ${trialDays}-day free trial is full Pro. Cancel and you keep Basic.`}
+        </Txt>
+      ) : null}
     </View>
   );
 }
@@ -211,7 +216,7 @@ export function PaywallScreen() {
         </Txt>
       </View>
 
-      <Compare />
+      <Compare trialDays={trialDays} />
 
       <View style={styles.plans}>
         {plans.map((p) => (
@@ -266,6 +271,7 @@ const styles = StyleSheet.create({
   compareRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 34 },
   compareLine: { borderTopWidth: layout.hairline, borderTopColor: colors.border },
   compareCell: { width: 72, alignItems: 'center' },
+  compareNote: { paddingTop: spacing.sm, borderTopWidth: layout.hairline, borderTopColor: colors.border },
   tlRow: { flexDirection: 'row', gap: spacing.md },
   tlRail: { alignItems: 'center', width: 36 },
   tlIcon: {
