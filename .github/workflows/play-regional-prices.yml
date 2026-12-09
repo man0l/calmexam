@@ -1,0 +1,29 @@
+name: Play Regional Prices
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Apply the price changes (false prints a dry run)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Set tier 2 and tier 3 prices on calmexam_pro
+        env:
+          ANDROID_PACKAGE_NAME: com.balkanbit.calmexam
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          APPLY: ${{ inputs.apply }}
+        run: node scripts/play-regional-prices.mjs
