@@ -39,7 +39,7 @@ function timeline(plan: PlanOption, trialDays: number): { icon: IconName; title:
 const COMPARE: { label: string; free: string | null; pro: string | null }[] = [
   { label: 'Unlimited practice', free: null, pro: null },
   { label: 'Explain my mistake', free: `${FREE_EXPLANATIONS_PER_DAY} a day`, pro: 'Unlimited' },
-  { label: 'Every topic in your plan', free: 'First topic', pro: null },
+  { label: 'Every plan topic', free: 'First topic', pro: null },
 ];
 
 function Compare() {
@@ -202,7 +202,7 @@ export function PaywallScreen() {
           {`Your plan to ${target} is ready`}
         </Txt>
         <Txt variant="body" color="inkMuted" align="center">
-          {`${exam.shortName} on ${formatShort(profile.examDate)}. Pro unlocks every step of it.`}
+          {`${exam.shortName} on ${formatShort(profile.examDate)}. Pro unlocks all of it.`}
         </Txt>
       </View>
 
@@ -258,9 +258,9 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.border,
   },
-  compareRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 36 },
+  compareRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 34 },
   compareLine: { borderTopWidth: layout.hairline, borderTopColor: colors.border },
-  compareCell: { width: 76, alignItems: 'center' },
+  compareCell: { width: 72, alignItems: 'center' },
   tlRow: { flexDirection: 'row', gap: spacing.md },
   tlRail: { alignItems: 'center', width: 36 },
   tlIcon: {
