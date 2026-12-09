@@ -55,6 +55,7 @@ async function main() {
   const sub = await subRes.json();
 
   let changes = 0;
+  let regionsVersion;
   for (const plan of sub.basePlans) {
     const period = plan.basePlanId === 'annual' ? 'annual' : plan.basePlanId === 'monthly' ? 'monthly' : null;
     if (!period) continue;
@@ -65,7 +66,9 @@ async function main() {
         body: JSON.stringify({ price: toMoney('USD', usd[period]) }),
       });
       if (!convRes.ok) throw new Error(`convert ${usd[period]} failed: ${convRes.status} ${await convRes.text()}`);
-      const converted = (await convRes.json()).convertedRegionPrices ?? {};
+      const conv = await convRes.json();
+      const converted = conv.convertedRegionPrices ?? {};
+      regionsVersion = conv.regionVersion?.version ?? regionsVersion;
       for (const region of regions) {
         const config = plan.regionalConfigs.find((c) => c.regionCode === region);
         const target = converted[region]?.price;
@@ -86,12 +89,13 @@ async function main() {
     }
   }
 
-  console.log(`${changes} regional price decreases`);
+  console.log(`${changes} regional price decreases, regions version ${regionsVersion}`);
   if (!apply || !changes) {
     console.log(apply ? 'nothing to apply' : 'dry run, nothing changed');
     return;
   }
-  const params = new URLSearchParams({ updateMask: 'basePlans', 'regionsVersion.version': '2022/02' });
+  if (!regionsVersion) throw new Error('Play did not report a regions version');
+  const params = new URLSearchParams({ updateMask: 'basePlans', 'regionsVersion.version': regionsVersion });
   const patchRes = await fetch(`${base}/subscriptions/${productId}?${params}`, {
     method: 'PATCH',
     headers,
