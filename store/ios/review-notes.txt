@@ -1,0 +1,1 @@
+CalmExam does not include any Screen Time functionality (no FamilyControls, ManagedSettings or DeviceActivity features, no Screen Time authorization request, no Family Controls entitlement). It is an exam practice app: SAT Math, AP Calculus AB and A-Level Maths questions with step-by-step explanations.
