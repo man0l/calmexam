@@ -186,6 +186,23 @@ jobs:
           echo "Exported: $IPA"
           echo "IOS_IPA=$IPA" >> "$GITHUB_ENV"
 
+      - name: Check CalmExam links no Screen Time frameworks
+        run: |
+          rm -rf build/ipa && mkdir -p build/ipa && unzip -q "$IOS_IPA" -d build/ipa
+          APP=$(ls -d build/ipa/Payload/*.app | head -1)
+          EXE="$APP/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+          FAILED=0
+          if otool -L "$EXE" | grep -E '/(FamilyControls|ManagedSettings|ManagedSettingsUI|DeviceActivity)\.framework/'; then
+            echo "::error::CalmExam links Screen Time frameworks. Keep expo-app-blocker and locked-apps out of the CalmExam iOS build."
+            FAILED=1
+          fi
+          if ls "$APP"/PlugIns/*.appex >/dev/null 2>&1; then
+            echo "::error::CalmExam ships app extensions: $(ls "$APP"/PlugIns)"
+            FAILED=1
+          fi
+          rm -rf build/ipa
+          exit $FAILED
+
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v7
         with:

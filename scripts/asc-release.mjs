@@ -6,6 +6,7 @@ const BUNDLE_ID = process.env.BUNDLE_ID ?? 'com.balkanbit.calmexam';
 const VERSION = process.env.VERSION ?? JSON.parse(await readFile('app.json', 'utf8')).expo.version;
 const SUBMIT = process.env.SUBMIT === 'true';
 const META = JSON.parse(await readFile(resolve('store/ios/metadata.json'), 'utf8'));
+const REVIEW_NOTES = (await readFile(resolve('store/ios/review-notes.txt'), 'utf8')).trim();
 const SHOTS = resolve('store/ios/screenshots');
 const DISPLAY = process.env.SCREENSHOT_DISPLAY_TYPE ?? 'APP_IPHONE_65';
 const KEY_ID = process.env.APP_STORE_CONNECT_KEY_ID;
@@ -163,6 +164,18 @@ async function screenshots(locIds) {
   }
 }
 
+async function reviewNotes(versionId) {
+  const r = await asc('GET', `/v1/appStoreVersions/${versionId}/appStoreReviewDetail`).catch(() => ({ data: null }));
+  if (r.data) {
+    await asc('PATCH', `/v1/appStoreReviewDetails/${r.data.id}`, { data: { type: 'appStoreReviewDetails', id: r.data.id, attributes: { notes: REVIEW_NOTES } } });
+  } else {
+    await asc('POST', '/v1/appStoreReviewDetails', {
+      data: { type: 'appStoreReviewDetails', attributes: { notes: REVIEW_NOTES }, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: versionId } } } },
+    });
+  }
+  console.log('review notes set');
+}
+
 async function attachBuild(appId, versionId) {
   for (let i = 0; i < 90; i++) {
     const r = await asc('GET', `/v1/builds?filter[app]=${appId}&filter[preReleaseVersion.version]=${VERSION}&sort=-uploadedDate&limit=5`);
@@ -201,6 +214,7 @@ console.log(`version ${VERSION}: ${version.id} (${version.attributes.appStoreSta
 await appInfoText(appId);
 const locIds = await versionText(version.id);
 await screenshots(locIds);
+await reviewNotes(version.id);
 await attachBuild(appId, version.id);
 if (SUBMIT) await submit(appId, version.id);
 else console.log('SUBMIT is not true: version prepared, not submitted');

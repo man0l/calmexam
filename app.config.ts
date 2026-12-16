@@ -32,6 +32,7 @@ const BLOCKER_ANDROID_PERMISSIONS = [
 ];
 
 const TRACKING_PLUGINS = ['react-native-appsflyer', 'expo-tracking-transparency'];
+const SCREEN_TIME_MODULES = ['expo-app-blocker', 'locked-apps'];
 const LOCK_PRIVACY: NonNullable<NonNullable<ExpoConfig['ios']>['privacyManifests']> = {
   NSPrivacyTracking: false,
   NSPrivacyAccessedAPITypes: [
@@ -53,15 +54,15 @@ const pluginName = (p: Plugin): string => (Array.isArray(p) ? (p[0] as string) :
 
 const quoted = (names: string[]): string => names.map((n) => `'${n}'`).join(', ');
 
-const withoutTrackingOnIos: ConfigPlugin = (config) =>
+const withoutIosModules = (names: string[]): ConfigPlugin => (config) =>
   withPodfile(config, (c) => {
-    const expoExclude = `use_expo_modules!({ exclude: [${quoted(TRACKING_PLUGINS)}] })`;
-    const nativeExclude = `'--exclude', ${quoted(TRACKING_PLUGINS)}`;
+    const expoExclude = `use_expo_modules!({ exclude: [${quoted(names)}] })`;
+    const nativeExclude = `'--exclude', ${quoted(names)}`;
     const podfile = c.modResults.contents
       .replace(/use_expo_modules!\s*$/m, expoExclude)
       .replace(/('--platform',\s*'ios')(\s*\])/, `$1, ${nativeExclude}$2`);
     if (!podfile.includes(expoExclude) || !podfile.includes(nativeExclude)) {
-      throw new Error('CalmLock: could not exclude the tracking modules from the Podfile');
+      throw new Error(`${config.name}: could not exclude ${names.join(', ')} from the Podfile`);
     }
     c.modResults.contents = podfile;
     return c;
@@ -119,9 +120,9 @@ function lockPlugins(plugins: Plugin[]): Plugin[] {
 export default ({ config }: ConfigContext): ExpoConfig => {
   const base = config as ExpoConfig;
   if (VARIANT === 'calmexam') {
-    return { ...base, extra: { ...base.extra, variant: VARIANT } };
+    return withoutIosModules(SCREEN_TIME_MODULES)({ ...base, extra: { ...base.extra, variant: VARIANT } });
   }
-  return withoutTrackingOnIos(withoutBlockerOnAndroid({
+  return withoutIosModules(TRACKING_PLUGINS)(withoutBlockerOnAndroid({
     ...base,
     name: 'CalmLock',
     version: LOCK_VERSION,

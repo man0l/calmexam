@@ -1,13 +1,15 @@
-import { FamilyActivityPickerView, type FamilyActivityPickerSelectionEvent } from 'expo-app-blocker';
+import type { FamilyActivityPickerSelectionEvent } from 'expo-app-blocker';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Txt } from '../../../components/Txt';
-import { hasScreenTime, requestScreenTime, saveLockedApps } from '../../../services/blocker';
+import { canBlock, hasScreenTime, requestScreenTime, saveLockedApps } from '../../../services/blocker';
 import { overFreeLimit } from '../../../services/unlock';
 import { useUnlock } from '../../../store/UnlockContext';
 import { night, radii, spacing } from '../../../theme';
 import type { AppChooserProps } from './appChoice';
 import { NightButton, NightCard } from './Night';
+
+const Picker = canBlock ? (require('expo-app-blocker') as typeof import('expo-app-blocker')).FamilyActivityPickerView : null;
 
 export const nativeChooser = true;
 
@@ -53,7 +55,7 @@ export function AppChooser({ max, onChoice }: AppChooserProps) {
 
   return (
     <View style={styles.frame}>
-      {allowed ? <FamilyActivityPickerView initialSelection={initial} theme="dark" onSelectionChange={change} style={styles.picker} /> : null}
+      {allowed && Picker ? <Picker initialSelection={initial} theme="dark" onSelectionChange={change} style={styles.picker} /> : null}
     </View>
   );
 }
