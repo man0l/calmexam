@@ -1,7 +1,7 @@
 // Read-only onboarding and paywall funnel for one app in the shared RevenueCat
 // project. CalmExam and CalmLock live in the same project, so every customer is
 // assigned to an app from its app_variant attribute (1.0.7+), then its products,
-// then its funnel attributes. Sandbox-only and pre-launch customers are left
+// then its funnel attributes. Sandbox-only, pre-launch and Play test-lab customers are left
 // out of the funnel and counted separately.
 //
 // Env: REVENUECAT_SECRET_KEY, optional REVENUECAT_PROJECT_ID, optional
@@ -69,6 +69,8 @@ function pct(n, d) {
   return d ? `${Math.round((n / d) * 100)}%` : '-';
 }
 
+const TEST_DEVICE = /^(OnePlus8Pro-android-30$|sdk_gphone)/i;
+
 function appOf(c) {
   if (c.attrs.app_variant) return c.attrs.app_variant;
   if (c.skus.some((s) => s.startsWith('calmlock'))) return 'calmlock';
@@ -98,13 +100,14 @@ const customers = await mapLimit(raw, 6, async (c) => {
   };
 });
 
-const excluded = { otherApp: 0, unknownApp: 0, preLaunch: 0, sandboxOnly: 0, oldBuild: 0 };
+const excluded = { otherApp: 0, unknownApp: 0, preLaunch: 0, sandboxOnly: 0, testDevice: 0, oldBuild: 0 };
 const cohort = [];
 for (const c of customers) {
   const app = appOf(c);
   if (app === 'unknown') excluded.unknownApp++;
   else if (app !== VARIANT) excluded.otherApp++;
   else if ((c.first_seen_at ?? 0) < SINCE) excluded.preLaunch++;
+  else if (TEST_DEVICE.test(String(c.attrs.$deviceVersion ?? ''))) excluded.testDevice++;
   else if (c.subs.length && c.subs.every((s) => s.environment === 'sandbox')) excluded.sandboxOnly++;
   else if (!versionAtLeast(c.last_seen_app_version, MIN_VERSION)) excluded.oldBuild++;
   else cohort.push(c);
@@ -126,7 +129,7 @@ if (process.env.JSON === '1') {
 
 console.log(`# ${VARIANT} funnel (project ${pid})`);
 console.log(`\n${customers.length} customers in the project. Cohort: ${cohort.length} (${VARIANT}, first seen since ${new Date(SINCE).toISOString().slice(0, 10)}, app ≥ ${MIN_VERSION}, not sandbox-only).`);
-console.log(`Left out: ${excluded.otherApp} other app, ${excluded.unknownApp} unknown app (old iOS builds without attributes), ${excluded.preLaunch} pre-launch, ${excluded.sandboxOnly} sandbox-only, ${excluded.oldBuild} on builds before ${MIN_VERSION}.`);
+console.log(`Left out: ${excluded.otherApp} other app, ${excluded.unknownApp} unknown app (old iOS builds without attributes), ${excluded.preLaunch} pre-launch, ${excluded.sandboxOnly} sandbox-only, ${excluded.testDevice} Play pre-launch test devices, ${excluded.oldBuild} on builds before ${MIN_VERSION}.`);
 
 console.log(`\n| Step | ${platforms.join(' | ')} | Total |`);
 console.log(`|---|${platforms.map(() => '---').join('|')}|---|`);

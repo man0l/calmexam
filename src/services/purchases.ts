@@ -212,10 +212,10 @@ export function purchasePlan(plan: PlanId): Promise<PurchaseResult> {
       stubPro = true;
       return { pro: true, cancelled: false, error: null };
     }
-    if (!configured) return { pro: false, cancelled: false, error: 'Purchases are not available right now.' };
+    if (!configured) return { pro: false, cancelled: false, error: 'Purchases are not available right now.', errorCode: 'NOT_CONFIGURED' };
     if (!offering) await fetchPlans();
     const pkg = packageFor(plan);
-    if (!pkg) return { pro: false, cancelled: false, error: 'This plan is unavailable right now. Please try again later.' };
+    if (!pkg) return { pro: false, cancelled: false, error: 'This plan is unavailable right now. Please try again later.', errorCode: 'NO_PACKAGE' };
     try {
       const Purchases = getPurchases();
       const { customerInfo } = await Purchases.purchasePackage(pkg);
