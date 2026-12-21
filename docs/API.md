@@ -14,10 +14,12 @@ Body: `{ "email": string, "exam"?: "sat" | "ap-calc-ab" | "a-level" | "other", "
 - 200 `{ "ok": true, "already": boolean }`, 400 `{ "ok": false, "error": "invalid_email" }`.
 
 ## `POST /api/explain`
-Body: `{ "problemId": string, "chosen": string, "question"?: string }`
+Body: `{ "problemId": string, "chosen": string, "choice"?: number, "question"?: string }`
+- `choice` is the 0-based index of the picked option. When it is valid it wins over `chosen`, so localized choice text still works.
 - `problemId` is `"<templateId>:<seed>"` (from `Problem.id`). The Worker regenerates the problem with `problemFromId()` from `src/engine`, so the correct answer and steps come from the server-side generator, never from the client or the model.
 - The model (Workers AI binding `AI`) only narrates *why* `chosen` is wrong, using the verified answer, steps and pitfalls. If the model fails or is unavailable, the Worker returns a deterministic explanation built from the steps and pitfalls.
 - 200 `{ "ok": true, "explanation": string, "answer": string, "source": "ai" | "steps" }`, 400 `{ "ok": false, "error": "unknown_problem" }`.
 
 ## `GET /api/problems?exam=sat&topic=<topicId>&count=10&seed=123`
 Returns `{ "problems": Problem[] }` (max 20). Used by web practice widgets.
+Optional `lang=<locale>` (`ar`, `pt-br`, `pt-pt`, `es`, `ko`, `vi`) returns the display text (prompt, choices, answer, steps, pitfalls) translated; ids, `answerIndex` and the math are unchanged.

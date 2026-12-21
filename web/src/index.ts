@@ -66,7 +66,7 @@ function sitemap(): string {
       const links = alts.map((a) => `<xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${a.href}"/>`).join('');
       return live.map(
         (l) =>
-          `<url><loc>${ORIGIN}${localizePath(p, l)}</loc><lastmod>${CONTENT_UPDATED}</lastmod><changefreq>${freq}</changefreq><priority>${pri}</priority>${links}</url>`,
+          `<url><loc>${ORIGIN}${localizePath(p, l)}</loc><lastmod>${l.updated > CONTENT_UPDATED ? l.updated : CONTENT_UPDATED}</lastmod><changefreq>${freq}</changefreq><priority>${pri}</priority>${links}</url>`,
       );
     })
     .join('\n');

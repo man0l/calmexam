@@ -14,7 +14,7 @@ function renderProblem(p,i,names){
   var h='<li class="problem" data-id="'+esc(p.id)+'" data-answer="'+p.answerIndex+'">'
   +'<p class="pmeta"><span>'+T.question.replace("{n}",i+1)+'</span><span aria-hidden="true">·</span><span>'+esc(names[p.topicId]||"")+'</span><span class="lvl">'+["",T.warm,T.core,T.stretch][p.difficulty]+'</span>'+(p.style==="frq"?'<span class="lvl">'+T.frq+'</span>':'')+'</p>'
   +'<p class="prompt">'+esc(p.prompt)+'</p><div class="choices" role="group" aria-label="'+T.choices.replace("{n}",i+1)+'">';
-  p.choices.forEach(function(c,k){h+='<button type="button" class="choice" data-i="'+k+'" aria-pressed="false"><span class="l" aria-hidden="true">'+L[k]+'</span><span class="t">'+esc(c)+'</span></button>'});
+  p.choices.forEach(function(c,k){h+='<button type="button" class="choice" data-i="'+k+'" aria-pressed="false"><span class="l" aria-hidden="true">'+L[k]+'</span><span class="t" dir="auto">'+esc(c)+'</span></button>'});
   h+='</div><p class="fb" aria-live="polite"></p><details class="sol"><summary>'+T.show+'</summary>'
   +'<p class="verified"><b>'+T.verified+'</b> <span>'+L[p.answerIndex]+') '+esc(p.answer)+'</span></p><ol>';
   p.steps.forEach(function(s){h+='<li>'+esc(s)+'</li>'});
@@ -41,7 +41,7 @@ d.addEventListener("click",function(e){
   if(t.classList.contains("choice")&&p&&!p.dataset.done){
     var i=+t.dataset.i,a=+p.dataset.answer,ok=i===a,bs=p.querySelectorAll(".choice");
     bs.forEach(function(b,k){b.disabled=true;if(k===a)b.classList.add("good");if(k===i){b.setAttribute("aria-pressed","true");if(!ok)b.classList.add("bad")}});
-    p.dataset.done=ok?"1":"0";p.dataset.chosen=bs[i].querySelector(".t").textContent;
+    p.dataset.done=ok?"1":"0";p.dataset.chosen=bs[i].querySelector(".t").textContent;p.dataset.ci=i;
     var fb=p.querySelector(".fb");fb.className="fb "+(ok?"ok":"no");
     fb.textContent=ok?T.correct:T.wrongAns.replace("{l}",L[a]);
     p.querySelector("details.sol").open=true;
@@ -50,14 +50,14 @@ d.addEventListener("click",function(e){
   }
   if(t.hasAttribute("data-explain")&&p){
     var out=p.querySelector(".explain .out");t.disabled=true;out.textContent=T.looking;
-    post("/api/explain",{problemId:p.dataset.id,chosen:p.dataset.chosen||""}).then(function(j){
+    post("/api/explain",{problemId:p.dataset.id,chosen:p.dataset.chosen||"",choice:p.dataset.ci===undefined?-1:+p.dataset.ci}).then(function(j){
       if(!j.ok)throw 0;
       out.innerHTML=esc(j.explanation)+'<span class="src">'+(j.source==="ai"?T.srcAi:T.srcSteps)+'</span>';
     }).catch(function(){out.textContent=T.noExplain;t.disabled=false});
     return;
   }
   if(t.hasAttribute("data-newset")){
-    var s=t.closest("[data-practice]"),list=s.querySelector(".problems"),q="exam="+encodeURIComponent(s.dataset.exam)+(s.dataset.topic?"&topic="+encodeURIComponent(s.dataset.topic):"")+(s.dataset.difficulty?"&difficulty="+encodeURIComponent(s.dataset.difficulty):"")+(s.dataset.style?"&style="+encodeURIComponent(s.dataset.style):"")+"&count="+s.dataset.count+"&seed="+Math.floor(Math.random()*1e9);
+    var s=t.closest("[data-practice]"),list=s.querySelector(".problems"),q="exam="+encodeURIComponent(s.dataset.exam)+(s.dataset.topic?"&topic="+encodeURIComponent(s.dataset.topic):"")+(s.dataset.difficulty?"&difficulty="+encodeURIComponent(s.dataset.difficulty):"")+(s.dataset.style?"&style="+encodeURIComponent(s.dataset.style):"")+"&count="+s.dataset.count+"&seed="+Math.floor(Math.random()*1e9)+(B.cur!=="en"?"&lang="+encodeURIComponent(B.cur):"");
     var names={};try{names=JSON.parse(s.dataset.names||"{}")}catch(_){}
     t.disabled=true;
     fetch("/api/problems?"+q).then(function(r){return r.json()}).then(function(j){
