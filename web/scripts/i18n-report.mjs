@@ -28,6 +28,21 @@ export async function i18nReport({ strict = false, quiet = false } = {}) {
       if (badVars.length) console.log(`  ERROR placeholder mismatch: ${badVars.join(', ')}`);
     }
   }
+  const pout = join(here, '../dist/i18n-problems-check.mjs');
+  await build({ entryPoints: [join(here, '../src/i18n/problems/index.ts')], outfile: pout, bundle: true, format: 'esm', platform: 'neutral', logLevel: 'error' });
+  const pm = await import(pathToFileURL(pout).href + `?t=${Date.now()}`);
+  const holes = (s) => (String(s).match(/\{\d+\}/g) ?? []).sort().join(',');
+  const byKey = new Map(pm.PROBLEM_STRINGS.map((s) => [pm.problemKey(s), s]));
+  for (const [loc, dict] of Object.entries(pm.PROBLEM_DICTS)) {
+    const stale = Object.keys(dict).filter((k) => !byKey.has(k));
+    const badHoles = Object.keys(dict).filter((k) => byKey.has(k) && holes(dict[k]) !== holes(byKey.get(k)));
+    errors += badHoles.length;
+    const done = pm.PROBLEM_STRINGS.filter((s) => dict[pm.problemKey(s)] !== undefined).length;
+    if (!quiet) {
+      console.log(`i18n ${loc} problems: ${done}/${pm.PROBLEM_STRINGS.length} strings translated${stale.length ? `, ${stale.length} stale` : ''}`);
+      if (badHoles.length) console.log(`  ERROR placeholder mismatch: ${badHoles.map((k) => JSON.stringify(byKey.get(k))).join(', ')}`);
+    }
+  }
   const content = Object.entries(m.CONTENT).map(([l, v]) => `${l}=${Object.keys(v).length}`).join(' ') || 'none';
   if (!quiet) console.log(`i18n long-form content overrides: ${content}`);
   return { errors, missing, fail: errors > 0 || (strict && missing > 0) };

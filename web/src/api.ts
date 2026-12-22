@@ -1,5 +1,7 @@
 import { Difficulty, EXAMS, ExamId, Problem, QuestionStyle, TEMPLATES, generateSet, getTopic, problemFromId } from '../../src/engine';
 import type { Env } from './env';
+import { LOCALES } from './i18n/locales';
+import { localizeProblem } from './i18n/problems';
 
 export const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -140,7 +142,8 @@ export async function handleExplain(req: Request, env: Env): Promise<Response> {
   if (!p) return json({ ok: false, error: 'unknown_problem' }, 400);
 
   const chosenIn = str(body.chosen, 200);
-  const chosen = p.choices.includes(chosenIn) ? chosenIn : null; // not a real choice -> generic explanation
+  const ci = typeof body.choice === 'number' && Number.isInteger(body.choice) ? body.choice : -1;
+  const chosen = ci >= 0 && ci < p.choices.length ? p.choices[ci] : p.choices.includes(chosenIn) ? chosenIn : null; // not a real choice -> generic explanation
   const question = str(body.question, 300).replace(/\s+/g, ' ');
 
   if (chosen === p.answer || !env.AI) {
@@ -193,7 +196,9 @@ export function handleProblems(url: URL): Response {
   const styleIn = q.get('style');
   const style: QuestionStyle | undefined = styleIn === 'frq' || styleIn === 'mcq' ? styleIn : undefined;
   try {
-    return json({ problems: generateSet({ exam, topicId: topic, count, seed, difficulty: levels.length ? levels : undefined, style }) });
+    const lang = LOCALES.find((l) => l.code === q.get('lang'))?.code ?? 'en';
+    const problems = generateSet({ exam, topicId: topic, count, seed, difficulty: levels.length ? levels : undefined, style });
+    return json({ problems: problems.map((p) => localizeProblem(p, lang)) });
   } catch (err) {
     console.error('generateSet failed', String(err));
     return json({ ok: false, error: 'generation_failed' }, 500);

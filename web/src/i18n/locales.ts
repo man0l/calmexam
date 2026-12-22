@@ -11,16 +11,17 @@ export interface LocaleDef {
   storefront: string;
   regions: string[];
   live: boolean;
+  updated: string;
 }
 
 export const LOCALES: LocaleDef[] = [
-  { code: 'en', prefix: '', lang: 'en', hreflang: 'en', dir: 'ltr', label: 'English', ogLocale: 'en_US', storefront: '', regions: [], live: true },
-  { code: 'ar', prefix: 'ar', lang: 'ar', hreflang: 'ar', dir: 'rtl', label: 'العربية', ogLocale: 'ar_AR', storefront: 'sa', regions: ['EG', 'SA', 'AE'], live: true },
-  { code: 'pt-br', prefix: 'pt-br', lang: 'pt-BR', hreflang: 'pt-BR', dir: 'ltr', label: 'Português (Brasil)', ogLocale: 'pt_BR', storefront: 'br', regions: [], live: true },
-  { code: 'pt-pt', prefix: 'pt-pt', lang: 'pt-PT', hreflang: 'pt-PT', dir: 'ltr', label: 'Português (Portugal)', ogLocale: 'pt_PT', storefront: 'pt', regions: [], live: true },
-  { code: 'es', prefix: 'es', lang: 'es', hreflang: 'es', dir: 'ltr', label: 'Español', ogLocale: 'es_419', storefront: 'mx', regions: ['MX', 'CO', 'AR', 'CL', 'PE', '419'], live: true },
-  { code: 'ko', prefix: 'ko', lang: 'ko', hreflang: 'ko', dir: 'ltr', label: '한국어', ogLocale: 'ko_KR', storefront: 'kr', regions: [], live: true },
-  { code: 'vi', prefix: 'vi', lang: 'vi', hreflang: 'vi', dir: 'ltr', label: 'Tiếng Việt', ogLocale: 'vi_VN', storefront: 'vn', regions: [], live: true },
+  { code: 'en', prefix: '', lang: 'en', hreflang: 'en', dir: 'ltr', label: 'English', ogLocale: 'en_US', storefront: '', regions: [], live: true, updated: '' },
+  { code: 'ar', prefix: 'ar', lang: 'ar', hreflang: 'ar', dir: 'rtl', label: 'العربية', ogLocale: 'ar_AR', storefront: 'sa', regions: ['EG', 'SA', 'AE'], live: true, updated: '2026-12-21' },
+  { code: 'pt-br', prefix: 'pt-br', lang: 'pt-BR', hreflang: 'pt-BR', dir: 'ltr', label: 'Português (Brasil)', ogLocale: 'pt_BR', storefront: 'br', regions: [], live: true, updated: '2026-12-21' },
+  { code: 'pt-pt', prefix: 'pt-pt', lang: 'pt-PT', hreflang: 'pt-PT', dir: 'ltr', label: 'Português (Portugal)', ogLocale: 'pt_PT', storefront: 'pt', regions: [], live: true, updated: '2026-12-21' },
+  { code: 'es', prefix: 'es', lang: 'es', hreflang: 'es', dir: 'ltr', label: 'Español', ogLocale: 'es_419', storefront: 'mx', regions: ['MX', 'CO', 'AR', 'CL', 'PE', '419'], live: true, updated: '2026-12-21' },
+  { code: 'ko', prefix: 'ko', lang: 'ko', hreflang: 'ko', dir: 'ltr', label: '한국어', ogLocale: 'ko_KR', storefront: 'kr', regions: [], live: true, updated: '2026-12-21' },
+  { code: 'vi', prefix: 'vi', lang: 'vi', hreflang: 'vi', dir: 'ltr', label: 'Tiếng Việt', ogLocale: 'vi_VN', storefront: 'vn', regions: [], live: true, updated: '2026-12-21' },
 ];
 
 export const DEFAULT_LOCALE = LOCALES[0];

@@ -1,5 +1,6 @@
 import { Difficulty, ExamId, Problem, QuestionStyle, getTopic, topicsFor } from '../../../src/engine';
 import { locale, t } from '../i18n';
+import { localizeProblem } from '../i18n/problems';
 import { esc } from './util';
 
 const L = 'ABCD';
@@ -9,11 +10,12 @@ function level(d: number): string {
 }
 
 /** Server-rendered problem. Must mirror renderProblem() in client.ts. */
-export function problemHtml(p: Problem, i: number): string {
+export function problemHtml(src: Problem, i: number): string {
+  const p = localizeProblem(src, locale().code);
   const choices = p.choices
     .map(
       (c, k) =>
-        `<button type="button" class="choice" data-i="${k}" aria-pressed="false"><span class="l" aria-hidden="true">${L[k]}</span><span class="t">${esc(c)}</span></button>`,
+        `<button type="button" class="choice" data-i="${k}" aria-pressed="false"><span class="l" aria-hidden="true">${L[k]}</span><span class="t" dir="auto">${esc(c)}</span></button>`,
     )
     .join('');
   const pit = p.pitfalls.length
@@ -67,7 +69,7 @@ export function quizLd(opts: { name: string; url: string; about: string; level: 
     isAccessibleForFree: true,
     inLanguage: locale().lang,
     provider: { '@type': 'Organization', name: 'CalmExam', url: 'https://calmexam.com' },
-    hasPart: opts.problems.map((p) => ({
+    hasPart: opts.problems.map((src) => localizeProblem(src, locale().code)).map((p) => ({
       '@type': 'Question',
       eduQuestionType: 'Multiple choice',
       learningResourceType: 'Practice problem',

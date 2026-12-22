@@ -108,7 +108,9 @@ const LOCALE_URL = /^https:\/\/calmexam\.com\/(ar|es|ko|vi|pt-br|pt-pt)(\/|$)/;
 const baseLocs = locs.filter((l) => !LOCALE_URL.test(l));
 const topicLocs = baseLocs.filter((l) => l.endsWith('-practice-problems'));
 check('sitemap has 36 topics', topicLocs.length === 36, String(topicLocs.length));
-check('sitemap lastmod is fixed', [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].every((m) => m[1] === '2026-11-25'));
+const lastmods = [...sitemap.matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g)];
+check('sitemap lastmod is fixed for English', lastmods.filter((m) => !LOCALE_URL.test(m[1])).every((m) => m[2] === '2026-11-25'));
+check('sitemap lastmod is the locale publish date', lastmods.filter((m) => LOCALE_URL.test(m[1])).every((m) => m[2] === '2026-12-21'));
 const landings = ['/sat-math-questions', '/hard-sat-math-questions', '/easy-sat-math-questions', '/desmos-sat-math', '/ap-calc-ab-frq', '/ap-calculus-ab-practice-questions', '/edexcel-a-level-maths-practice-questions', '/aqa-a-level-maths-practice-questions', '/ocr-a-level-maths-practice-questions'];
 for (const p of landings) check(`sitemap lists ${p}`, locs.includes('https://calmexam.com' + p));
 check('sitemap absolute https', locs.every((l) => l.startsWith('https://calmexam.com/')));
@@ -178,7 +180,15 @@ for (const p of [...hubs, '/privacy', '/terms', '/']) check(`sitemap lists ${p}`
   check('i18n en on preview carries the same alternates', JSON.stringify(hreflangs(enPrev)) === JSON.stringify(alts));
   const topicAr = await (await call('/ar/sat-math/linear-equations-practice-problems', {}, PREVIEW)).text();
   check('i18n topic page localized path + alternates', topicAr.includes('rel="canonical" href="https://calmexam.com/ar/sat-math/linear-equations-practice-problems"') && hreflangs(topicAr)['x-default'] === 'https://calmexam.com/sat-math/linear-equations-practice-problems', topicAr.slice(0, 200));
-  check('i18n math stays LTR in RTL', (await (await call('/ar', {}, PREVIEW)).text()).includes('[dir=rtl] .problem .prompt'));
+  check('i18n math stays LTR in RTL', (await (await call('/ar', {}, PREVIEW)).text()).includes('[dir=rtl] .choice'));
+  check('i18n math isolated inside RTL problem text', topicAr.includes('\u2066'));
+  const topicVi = await (await call('/vi/sat-math/quadratics-practice-problems', {}, PREVIEW)).text();
+  const prompts = [...topicVi.matchAll(/<p class="prompt">([^<]*)<\/p>/g)].map((m) => m[1]);
+  check('i18n problem prompts translated', prompts.length >= 15 && prompts.filter((s) => /\b(What|the|of|is)\b/.test(s)).length <= 1, prompts.slice(0, 2).join(' | '));
+  const apiVi = await (await call('/api/problems?exam=sat&topic=sat-quadratics&count=5&seed=7&lang=vi', {}, PREVIEW)).json();
+  const apiEn = await (await call('/api/problems?exam=sat&topic=sat-quadratics&count=5&seed=7', {}, PREVIEW)).json();
+  check('i18n api keeps answers and ids', apiVi.problems.every((p, i) => p.id === apiEn.problems[i].id && p.answerIndex === apiEn.problems[i].answerIndex && p.choices[p.answerIndex] === p.answer));
+  check('i18n api translates prompts', apiVi.problems.some((p, i) => p.prompt !== apiEn.problems[i].prompt));
 
   const smap = await (await call('/sitemap.xml', {}, PREVIEW)).text();
   check('i18n sitemap: every locale of every page', (smap.match(/<url>/g) || []).length === 7 * baseLocs.length, String((smap.match(/<url>/g) || []).length));

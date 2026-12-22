@@ -222,8 +222,8 @@ details.lang-foot ul{top:auto;bottom:100%;margin:0 0 4px}
 .langbar{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--psoft);color:var(--ink);padding:10px 20px;font-size:15px}
 .langbar[hidden]{display:none}
 .langbar button{border:0;background:none;font:600 20px/1 var(--sans);color:var(--muted);cursor:pointer;padding:4px 8px}
-[dir=rtl] .problem .prompt,[dir=rtl] .choice,[dir=rtl] .sol ol,[dir=rtl] .pit ul,[dir=rtl] .verified span,[dir=rtl] .explain .out,[dir=rtl] .stage .stones{direction:ltr;text-align:left}
-[dir=rtl] .problem .prompt{unicode-bidi:isolate}
+[dir=rtl] .choice,[dir=rtl] .verified span,[dir=rtl] .explain .out,[dir=rtl] .stage .stones{direction:ltr;text-align:left}
+[dir=rtl] .choice .t{text-align:start}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 `;
 
