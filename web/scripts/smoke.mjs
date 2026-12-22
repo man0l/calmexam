@@ -185,6 +185,9 @@ for (const p of [...hubs, '/privacy', '/terms', '/']) check(`sitemap lists ${p}`
   const topicVi = await (await call('/vi/sat-math/quadratics-practice-problems', {}, PREVIEW)).text();
   const prompts = [...topicVi.matchAll(/<p class="prompt">([^<]*)<\/p>/g)].map((m) => m[1]);
   check('i18n problem prompts translated', prompts.length >= 15 && prompts.filter((s) => /\b(What|the|of|is)\b/.test(s)).length <= 1, prompts.slice(0, 2).join(' | '));
+  const topicEs = await (await call('/es/sat-math/quadratics-practice-problems', {}, PREVIEW)).text();
+  const promptsEs = [...topicEs.matchAll(/<p class="prompt">([^<]*)<\/p>/g)].map((m) => m[1]);
+  check('i18n es sum/product fragments translated', promptsEs.some((s) => /su (suma|producto)\?/.test(s)) && !promptsEs.some((s) => /\b(sum|product)\b/.test(s)));
   const apiVi = await (await call('/api/problems?exam=sat&topic=sat-quadratics&count=5&seed=7&lang=vi', {}, PREVIEW)).json();
   const apiEn = await (await call('/api/problems?exam=sat&topic=sat-quadratics&count=5&seed=7', {}, PREVIEW)).json();
   check('i18n api keeps answers and ids', apiVi.problems.every((p, i) => p.id === apiEn.problems[i].id && p.answerIndex === apiEn.problems[i].answerIndex && p.choices[p.answerIndex] === p.answer));
