@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { APP_VIEWPORT, CANVAS, card as cardSpec, headlineRatio, headlineSizes, ink, phone as phoneSpec, space, tones, type } from './tokens.mjs';
+import { APP_VIEWPORT, CANVAS, card as cardSpec, headlineRatio, headlineSizes, ink, inkOnLight, phone as phoneSpec, space, tones, type } from './tokens.mjs';
 
 const require = createRequire(import.meta.url);
 const WEIGHTS = { 500: '500Medium', 600: '600SemiBold', 700: '700Bold', 800: '800ExtraBold' };
@@ -105,8 +105,19 @@ const SCENES = {
     ]
       .map(([d, o]) => `<path d="${d}" fill="${t.shade}" fill-opacity="${o}"/>`)
       .join('')}`,
+  mint: (t) =>
+    `<circle cx="220" cy="470" r="215" fill="${t.shape}" fill-opacity=".2"/><circle cx="220" cy="470" r="300" fill="${t.shape}" fill-opacity=".14"/>${[
+      ['M0 640C110 560 200 590 290 650S400 690 440 660V956H0Z', 0.2],
+      ['M0 790C90 760 170 700 290 720S410 770 440 760V956H0Z', 0.3],
+    ]
+      .map(([d, o]) => `<path d="${d}" fill="${t.shade}" fill-opacity="${o}"/>`)
+      .join('')}`,
 };
-const GLOWS = { lagoon: '95% 46% at 50% 56%', tide: '90% 46% at 100% 22%', moss: '100% 46% at 74% 46%' };
+const GLOWS = { lagoon: '95% 46% at 50% 56%', tide: '90% 46% at 100% 22%', moss: '100% 46% at 74% 46%', mint: '100% 44% at 50% 40%' };
+const LIGHT_CSS = `.phone{box-shadow:0 40px 70px -12px rgba(6,48,43,.5),0 10px 26px rgba(6,48,43,.28)}
+.pulled,.pulled.glow,.floating.glow{box-shadow:0 34px 60px -6px rgba(6,48,43,.55),0 8px 20px rgba(6,48,43,.3)}
+.chips span{background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(6,48,43,.14)}
+`;
 const GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="220" height="220" filter="url(#n)"/></svg>')}")`;
 
 function fitHeader({ max, min, height, ratio, tracking, maxLines }) {
@@ -136,6 +147,8 @@ function fitHeader({ max, min, height, ratio, tracking, maxLines }) {
 
 export async function slide({ tone = 'lagoon', headline = '', sub = '', body = '', footer = '', css: extra = '', size = 'auto', align = 'center', maxLines, scrim = !!footer }) {
   const t = tones[tone];
+  const c = t.light ? inkOnLight : { text: ink.white, accent: ink.mint, muted: ink.muted };
+  const scrimEnd = t.light ? t.bottom : t.shade;
   const range = typeof size === 'number' ? { max: size, min: size, height: CANVAS.height } : headlineSizes[size];
   const fit = JSON.stringify({ ...range, ratio: headlineRatio.line, tracking: headlineRatio.tracking, maxLines });
   return `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -143,18 +156,18 @@ ${await fonts()}
 *{box-sizing:border-box}
 html,body{margin:0;width:${CANVAS.width}px;height:${CANVAS.height}px;overflow:hidden}
 html{--header-bottom:230px}
-body{position:relative;font-family:Lexend,sans-serif;color:${ink.white};background:linear-gradient(180deg,${t.top},${t.mid} 50%,${t.bottom})}
+body{position:relative;font-family:Lexend,sans-serif;color:${c.text};background:linear-gradient(180deg,${t.top},${t.mid} 50%,${t.bottom})}
 .scene,.grain,.light{position:absolute;inset:0;width:100%;height:100%}
 .light{background:radial-gradient(${GLOWS[tone]},${t.glow},transparent 72%)}
 .grain{background:${GRAIN};background-size:110px;mix-blend-mode:soft-light;opacity:.28}
 header{position:absolute;left:${space.edge}px;right:${space.edge}px;top:${space.top}px;text-align:${align};z-index:5}
 h1{margin:0;font-weight:${type.headline.weight};text-wrap:balance}
-h1 em{display:inline-block;font-style:normal;color:${ink.mint}}
-header p{margin:${space.gap}px 0 0;font-size:${type.sub.size}px;line-height:${type.sub.line}px;font-weight:${type.sub.weight};letter-spacing:${type.sub.tracking}px;color:${ink.muted};text-wrap:balance}
-header p em{font-style:normal;color:${ink.mint}}
-footer{position:absolute;left:0;right:0;bottom:${space.footer}px;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-size:${type.footer.size}px;line-height:${type.footer.line}px;font-weight:${type.footer.weight};letter-spacing:${type.footer.tracking}px;color:${ink.white};z-index:7}
-footer b{width:4px;height:4px;margin:0 11px;border-radius:2px;background:${ink.mint}}
-.scrim{position:absolute;left:0;right:0;bottom:0;height:150px;z-index:2;background:linear-gradient(180deg,transparent,${t.shade} 48%)}
+h1 em{display:inline-block;font-style:normal;color:${c.accent}}
+header p{margin:${space.gap}px 0 0;font-size:${type.sub.size}px;line-height:${type.sub.line}px;font-weight:${type.sub.weight};letter-spacing:${type.sub.tracking}px;color:${c.muted};text-wrap:balance}
+header p em{font-style:normal;color:${c.accent}}
+footer{position:absolute;left:0;right:0;bottom:${space.footer}px;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-size:${type.footer.size}px;line-height:${type.footer.line}px;font-weight:${type.footer.weight};letter-spacing:${type.footer.tracking}px;color:${c.text};z-index:7}
+footer b{width:4px;height:4px;margin:0 11px;border-radius:2px;background:${c.accent}}
+.scrim{position:absolute;left:0;right:0;bottom:0;height:150px;z-index:2;background:linear-gradient(180deg,transparent,${scrimEnd} 48%)}
 .chips{display:flex;gap:8px}
 .chips span{padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 .phone{position:absolute;z-index:1;box-shadow:0 50px 90px -10px rgba(0,0,0,.6),0 14px 34px rgba(0,0,0,.4)}
@@ -174,7 +187,7 @@ footer b{width:4px;height:4px;margin:0 11px;border-radius:2px;background:${ink.m
 .floating{position:absolute}
 .floating.card{background:linear-gradient(180deg,#12403A,${ink.raised});box-shadow:inset 0 0 0 1.5px rgba(190,255,236,.24),0 34px 60px rgba(0,0,0,.55)}
 .floating.card.glow{box-shadow:inset 0 0 0 1.5px rgba(190,255,236,.34),0 34px 60px rgba(0,0,0,.55),0 0 70px rgba(143,240,210,.3)}
-${extra}
+${t.light ? LIGHT_CSS : ''}${extra}
 </style></head><body><div class="light"></div><svg class="scene" viewBox="0 0 440 956">${SCENES[tone](t)}</svg><div class="grain"></div><header><h1>${emphasis(headline)}</h1>${sub ? `<p>${emphasis(sub)}</p>` : ''}</header>${body}${scrim ? '<div class="scrim"></div>' : ''}${footer ? `<footer>${footerLine(footer)}</footer>` : ''}<script>${fitHeader.toString()}
 window.slideReady=Promise.all([500,600,700,800].map((w)=>document.fonts.load(w+' 20px Lexend'))).then(()=>fitHeader(${fit}))</script></body></html>`;
 }

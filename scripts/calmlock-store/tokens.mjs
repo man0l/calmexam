@@ -6,6 +6,7 @@ export const tones = {
   lagoon: { top: '#0F6458', mid: '#0A4840', bottom: '#04211E', glow: 'rgba(143, 232, 206, 0.42)', shape: '#8FE8CE', shade: '#021715' },
   tide: { top: '#123A6B', mid: '#1B5C93', bottom: '#071B33', glow: 'rgba(130, 200, 255, 0.46)', shape: '#8CCBFF', shade: '#030F20' },
   moss: { top: '#1D3D22', mid: '#2F5C31', bottom: '#4A7A40', glow: 'rgba(196, 232, 150, 0.36)', shape: '#C6E8A0', shade: '#08190D' },
+  mint: { top: '#DDF8EE', mid: '#B9F4E1', bottom: '#8FF0D2', glow: 'rgba(255, 255, 255, 0.8)', shape: '#FFFFFF', shade: '#5CCFAE', light: true },
 };
 export const TONE_ORDER = ['lagoon', 'tide', 'moss'];
 
@@ -22,6 +23,8 @@ export const ink = {
   amber: '#D9962B',
   sand: '#F2D9A9',
 };
+
+export const inkOnLight = { text: '#06302B', accent: '#0F6458', muted: '#1F5850' };
 
 export const type = {
   headline: { size: 50, line: 54, weight: 800, tracking: -1.4 },

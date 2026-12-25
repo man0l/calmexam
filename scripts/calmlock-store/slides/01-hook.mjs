@@ -1,19 +1,23 @@
 import { appTile, lockShield } from '../art/index.mjs';
 import { slides } from '../copy.mjs';
-import { floating, pulled, slide } from '../engine.mjs';
+import { floating, pulled, slide, union } from '../engine.mjs';
 
-const QUESTION = 'unlock&app=Instagram';
+const QUESTION = 'unlock&app=none&seed=446';
+const ANSWERS = 3;
 
 const TILES = [
-  { app: 'Instagram', size: 134, tilt: -11, badgeSide: 'left', at: { left: 14, below: 28 } },
-  { app: 'TikTok', size: 130, tilt: 10, badgeSide: 'right', at: { right: 14, below: 22 } },
-  { app: 'Snapchat', size: 122, tilt: 9, badgeSide: 'left', at: { left: 30, bottom: 314 } },
-  { app: 'YouTube', size: 126, tilt: -9, badgeSide: 'right', at: { right: 30, bottom: 316 } },
+  { app: 'Instagram', size: 124, tilt: -11, badgeSide: 'left', at: { left: 12, below: 14, z: 3 } },
+  { app: 'TikTok', size: 124, tilt: 10, badgeSide: 'right', at: { right: 12, below: 10, z: 3 } },
+  { app: 'Snapchat', size: 112, tilt: 8, badgeSide: 'left', at: { left: 40, below: 112, z: 2 } },
+  { app: 'YouTube', size: 112, tilt: -8, badgeSide: 'right', at: { right: 40, below: 112, z: 2 } },
 ];
 
-const CSS = 'header p{font-size:19px;letter-spacing:-.35px;white-space:nowrap}';
+const CSS = 'header{top:44px}header p{margin-top:12px;font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.6px;color:#fff}';
 
-export const hookSlide = (copy, { maxLines, lock = 376 } = {}) => ({
+const answerSheet = (rects) =>
+  union([rects['problem-card'], ...Array.from({ length: ANSWERS }, (_, i) => rects[`unlock-option-${i}`])], 7);
+
+export const hookSlide = (copy, { size = 70, lock = 306, tiles = 1 } = {}) => ({
   name: copy.id,
   captures: [QUESTION],
   render: ({ shots, rects }) =>
@@ -23,11 +27,11 @@ export const hookSlide = (copy, { maxLines, lock = 376 } = {}) => ({
       sub: copy.sub,
       footer: copy.footer,
       css: CSS,
-      maxLines,
+      size,
       body: [
-        floating(lockShield({ size: lock, glow: 0.7 }), { bottom: 278, z: 2 }),
-        ...TILES.map(({ app, at, ...tile }) => floating(appTile(app, tile), at)),
-        pulled(shots[QUESTION], rects[QUESTION]['problem-card'], { bottom: 64, width: 408, z: 4 }),
+        floating(lockShield({ size: lock, glow: 0.7 }), { below: 4, z: 1 }),
+        ...TILES.map(({ app, at, size: tile, ...look }) => floating(appTile(app, { ...look, size: tile * tiles }), { ...at, below: at.below * tiles })),
+        pulled(shots[QUESTION], answerSheet(rects[QUESTION]), { bottom: 58, width: 378, radius: 28, z: 4 }),
       ].join(''),
     }),
 });
