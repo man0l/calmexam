@@ -10,7 +10,10 @@ export const SOCIAL_APPS = ['Instagram', 'TikTok', 'Snapchat', 'WhatsApp', 'Face
 
 const ACCENT_SHIFT = 0.7;
 
+const GENERIC_MARK = 0.54;
+
 export function AppTile({ app, size = 48, dim }: { app: string; size?: number; dim?: boolean }) {
+  const known = app in appTiles;
   const tile = appTiles[app] ?? { bg: night.raised, fg: night.white, glyph: app.slice(0, 1) };
   const logo = APP_LOGOS[app];
   const radius = size * 0.26;
@@ -39,10 +42,12 @@ export function AppTile({ app, size = 48, dim }: { app: string; size?: number; d
           ))}
           <Path d={logo.d} fill={tile.fg} stroke={tile.outline} strokeWidth={tile.outline ? 1.4 : 0} strokeLinejoin="round" />
         </Svg>
-      ) : (
+      ) : known ? (
         <Txt variant="label" style={{ color: tile.fg, fontSize: size * 0.34, lineHeight: size * 0.42, fontFamily: fonts.bold }}>
           {tile.glyph}
         </Txt>
+      ) : (
+        <Icon name="lock" color="mint" size={size * GENERIC_MARK} />
       )}
     </View>
   );

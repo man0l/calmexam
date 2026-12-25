@@ -26,14 +26,15 @@ const server = createServer(async (req, res) => {
   }
 });
 
-await new Promise((r) => server.listen(4173, r));
+const PORT = Number(process.env.PORT ?? 4173);
+await new Promise((r) => server.listen(PORT, r));
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'light' });
 const done = [];
 for (const id of SCREENS) {
   const page = await context.newPage();
-  await page.goto(`http://localhost:4173/?demo=${id}`, { waitUntil: 'networkidle' });
+  await page.goto(`http://localhost:${PORT}/?demo=${id}`, { waitUntil: 'networkidle' });
   try {
     await page.waitForSelector('[data-testid="screen-ready"]', { timeout: 15000 });
   } catch {

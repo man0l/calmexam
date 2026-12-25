@@ -15,6 +15,7 @@ import { RootNavigator } from './src/navigation/RootNavigator';
 import type { RootStackParamList, TabParamList } from './src/navigation/types';
 import { LockOnboarding, type LockStep } from './src/screens/lock/LockOnboarding';
 import { LockPaywall } from './src/screens/lock/LockPaywall';
+import type { ChallengeDemo } from './src/screens/lock/UnlockChallenge';
 import { OnboardingFlow, type OnboardingStep } from './src/screens/onboarding/OnboardingFlow';
 import { PaywallScreen } from './src/screens/PaywallScreen';
 import { askTracking, startAttribution } from './src/services/attribution';
@@ -60,12 +61,18 @@ const DEMO_LOCK_STEPS: Partial<Record<DemoId, LockStep>> = {
   'lock-rules': 'rules',
 };
 
-const DEMO_UNLOCK: Partial<Record<DemoId, NonNullable<RootStackParamList['Unlock']>>> = {
-  unlock: { app: 'Instagram', seed: DEMO_SEED, demo: 'question' },
-  'unlock-wrong': { app: 'Instagram', seed: DEMO_SEED, demo: 'wrong' },
-  'unlock-result': { app: 'Instagram', seed: DEMO_SEED, demo: 'result' },
-  emergency: { app: 'Instagram', seed: DEMO_SEED, demo: 'emergency' },
+const DEMO_UNLOCK: Partial<Record<DemoId, ChallengeDemo>> = {
+  unlock: 'question',
+  'unlock-wrong': 'wrong',
+  'unlock-result': 'result',
+  'unlock-steady': 'steady',
+  emergency: 'emergency',
 };
+
+function demoUnlock(demo: DemoConfig | null): RootStackParamList['Unlock'] {
+  const state = demo ? DEMO_UNLOCK[demo.id] : undefined;
+  return demo && state ? { app: demo.app, seed: demo.seed ?? DEMO_SEED, demo: state } : undefined;
+}
 
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
@@ -110,7 +117,7 @@ function Root({ demo }: { demo: DemoConfig | null }) {
             <RootNavigator
               initialTab={id ? DEMO_TABS[id] : undefined}
               initialSession={demoSession(id)}
-              initialUnlock={id ? DEMO_UNLOCK[id] : undefined}
+              initialUnlock={demoUnlock(demo)}
             />
           </NavigationContainer>
         ) : isLock ? (

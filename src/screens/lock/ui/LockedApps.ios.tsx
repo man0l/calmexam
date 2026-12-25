@@ -33,13 +33,13 @@ function useTokens(): LockedItem[] {
   return useMemo(() => (state.appSelection === null && state.lockedCount === 0 ? [] : lockedItems().map(({ type, token }) => ({ type, token }))), [state.appSelection, state.lockedCount]);
 }
 
-export function LockedApps({ names }: { names: string[] }) {
+export function LockedApps({ names, size }: { names: string[]; size?: number }) {
   const tokens = useTokens();
   if (names.length || !NativeLockedApps || !tokens.length) {
     return (
-      <View style={styles.tiles}>
+      <View style={[styles.tiles, size !== undefined && styles.wide]}>
         {names.map((a) => (
-          <LockedTile key={a} app={a} />
+          <LockedTile key={a} app={a} size={size} />
         ))}
       </View>
     );
@@ -64,6 +64,7 @@ export function AppMark({ app, size }: { app: string; size: number }) {
 }
 
 const styles = StyleSheet.create({
+  wide: { marginHorizontal: -spacing.sm },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   row: { gap: spacing.sm },
   native: { width: '100%', height: TILE_ICON + NAME_HEIGHT },

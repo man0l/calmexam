@@ -52,10 +52,11 @@ export function privacyPage(): string {
 <h2 id="calmlock">CalmLock</h2>
 <p>CalmLock is our iPhone app that locks the apps you choose until you answer an SAT Math question. It works without an account and has no ads.</p>
 <p><strong>Screen Time:</strong> CalmLock uses Apple's Screen Time (Family Controls) to lock apps. When you pick apps in Apple's picker, iOS gives CalmLock only opaque tokens. CalmLock cannot see which apps or websites you picked, their names, or how you use them, and these tokens never leave your device. The lock itself is applied by iOS.</p>
-<p><strong>On your device:</strong> your locked-app selection, unlock rules, unlock history, practice answers and settings are stored only on your iPhone. Deleting the app deletes them.</p>
+<p><strong>On your device:</strong> your locked-app selection, unlock rules, unlock history, practice answers and settings are stored on your iPhone. Deleting the app deletes them. The one exception is "Explain my mistake" in the Practice tab, which works as described under "Explain my mistake" above: the problem's id and the answer you chose are sent to our server to write the explanation.</p>
 <p><strong>Notifications:</strong> CalmLock uses local notifications (for example "Your question is ready" when you tap the lock screen, and a reminder before a free trial ends). They are scheduled on your device; we do not use push notifications.</p>
 <p><strong>No tracking:</strong> CalmLock does not include AppsFlyer, does not ask for App Tracking Transparency permission, does not use your advertising identifier and does not track you across other companies' apps or websites.</p>
-<p><strong>Subscriptions:</strong> CalmLock Pro is sold through Apple's App Store and checked with RevenueCat, exactly as described under Subscriptions above.</p>
+<p><strong>Subscriptions:</strong> CalmLock Pro is sold through Apple's App Store and checked with RevenueCat, as described under Subscriptions above. In CalmLock, RevenueCat also receives which subscription screen you were shown and what happened there (viewed, dismissed or purchased, the plan, and an error code if a purchase failed), so we can find and fix problems with buying.</p>
+<p><strong>Apple Search Ads:</strong> to learn whether an install came from one of our own Apple Search Ads, CalmLock passes Apple's attribution token to RevenueCat. The token comes from Apple's AdServices, does not use your advertising identifier and does not need tracking permission.</p>
 <h2>Children</h2>
 <p>CalmExam is meant for students preparing for high-school and A-Level exams and is not directed at children under 13. If you are under 13 (or the minimum age in your country), please ask a parent or guardian before using the app.</p>
 <h2>Changes</h2>

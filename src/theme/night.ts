@@ -7,6 +7,11 @@ export const night = {
   raised: '#0C2C29',
   raisedPressed: '#123733',
   raisedEdge: '#041513',
+  lifted: '#134640',
+  liftedInset: '#0B312D',
+  liftedLine: 'rgba(143, 216, 196, 0.2)',
+  liftedTop: 'rgba(143, 216, 196, 0.42)',
+  liftedEdge: '#020D0C',
   line: 'rgba(255, 255, 255, 0.09)',
   lineStrong: 'rgba(143, 216, 196, 0.45)',
   glow: '#8FD8C4',
@@ -29,6 +34,15 @@ export const night = {
   sheetInk: '#1C1C1E',
   sheetBlue: '#0A84FF',
   sheetLine: 'rgba(60, 60, 67, 0.29)',
+  lift: '#123F3A',
+  liftPressed: '#195049',
+  liftEdge: '#0B2E2A',
+  liftLine: 'rgba(143, 216, 196, 0.24)',
+  paperEdge: '#A9CFC4',
+  answerFill: 'rgba(143, 216, 196, 0.14)',
+  correctFill: '#17523C',
+  wrongFill: '#40291F',
+  wrongEdge: '#8A4636',
 } as const;
 
 export interface AppTileColors {
@@ -69,4 +83,7 @@ export const nightType = {
   big: { fontFamily: fonts.bold, fontSize: 64, lineHeight: 70, letterSpacing: -2, fontVariant: ['tabular-nums'] },
   chart: { fontSize: 12 },
   chartStrong: { fontSize: 13 },
+  prompt: { fontFamily: fonts.medium, fontSize: 22, lineHeight: 32, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
+  choice: { fontFamily: fonts.medium, fontSize: 20, lineHeight: 28, fontVariant: ['tabular-nums'] },
+  answer: { fontFamily: fonts.bold, fontSize: 32, lineHeight: 40, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
 } as const satisfies Record<string, TextStyle>;

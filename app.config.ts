@@ -8,7 +8,7 @@ const VARIANT: Variant = process.env.APP_VARIANT === 'calmlock' ? 'calmlock' : '
 process.env.EXPO_PUBLIC_APP_VARIANT = VARIANT;
 
 const LOCK_ID = 'com.balkanbit.calmlock';
-const LOCK_VERSION = '1.0.0';
+const LOCK_VERSION = '1.0.1';
 const LOCK_BG = '#F4F7F5';
 const LOCK_TEAL = '#147A6E';
 const LOCK_NIGHT = '#061E1C';
@@ -44,6 +44,24 @@ const LOCK_PRIVACY: NonNullable<NonNullable<ExpoConfig['ios']>['privacyManifests
       NSPrivacyCollectedDataTypeLinked: true,
       NSPrivacyCollectedDataTypeTracking: false,
       NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+    },
+    {
+      NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypeUserID',
+      NSPrivacyCollectedDataTypeLinked: true,
+      NSPrivacyCollectedDataTypeTracking: false,
+      NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+    },
+    {
+      NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypeProductInteraction',
+      NSPrivacyCollectedDataTypeLinked: true,
+      NSPrivacyCollectedDataTypeTracking: false,
+      NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAnalytics'],
+    },
+    {
+      NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypeAdvertisingData',
+      NSPrivacyCollectedDataTypeLinked: true,
+      NSPrivacyCollectedDataTypeTracking: false,
+      NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeDeveloperAdvertising'],
     },
   ],
 };

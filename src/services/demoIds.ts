@@ -1,3 +1,5 @@
+import { appTiles } from '../theme';
+
 export const ONBOARDING_DEMO_IDS = [
   'onboarding',
   'exam',
@@ -27,6 +29,7 @@ export const APP_DEMO_IDS = [
   'unlock',
   'unlock-wrong',
   'unlock-result',
+  'unlock-steady',
   'emergency',
   'lock-paused',
   'lock-plan',
@@ -34,14 +37,32 @@ export const APP_DEMO_IDS = [
 
 export type DemoId = (typeof ONBOARDING_DEMO_IDS)[number] | (typeof APP_DEMO_IDS)[number];
 
+export const DEFAULT_DEMO_APP = 'Instagram';
+
+export const GENERIC_DEMO_APP = 'your app';
+
 export interface DemoConfig {
   id: DemoId;
+  app: string;
+  seed?: number;
   onboarding: boolean;
 }
 
-export function parseDemo(value: string | null): DemoConfig | null {
+function demoApp(requested: string | null): string {
+  if (requested === 'none') return GENERIC_DEMO_APP;
+  return requested && Object.keys(appTiles).includes(requested) ? requested : DEFAULT_DEMO_APP;
+}
+
+function demoSeed(requested: string | null): number | undefined {
+  const n = requested === null ? NaN : Number(requested);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
+export function parseDemo(value: string | null, requestedApp: string | null = null, requestedSeed: string | null = null): DemoConfig | null {
   if (!value) return null;
-  if ((ONBOARDING_DEMO_IDS as readonly string[]).includes(value)) return { id: value as DemoId, onboarding: true };
-  if ((APP_DEMO_IDS as readonly string[]).includes(value)) return { id: value as DemoId, onboarding: false };
+  const app = demoApp(requestedApp);
+  const seed = demoSeed(requestedSeed);
+  if ((ONBOARDING_DEMO_IDS as readonly string[]).includes(value)) return { id: value as DemoId, app, seed, onboarding: true };
+  if ((APP_DEMO_IDS as readonly string[]).includes(value)) return { id: value as DemoId, app, seed, onboarding: false };
   return null;
 }

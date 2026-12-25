@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { night } from '../../../theme';
 
 interface Props {
@@ -8,12 +8,13 @@ interface Props {
   glow?: number;
   ripples?: number;
   locked?: boolean;
+  hero?: boolean;
   children?: ReactNode;
 }
 
 const STONE = 'M100 52c30 0 54 16 56 44 2 30-24 52-58 52s-56-18-55-48c1-28 27-48 57-48z';
 
-export function Stone({ size = 240, glow = 0.6, ripples = 3, locked, children }: Props) {
+export function Stone({ size = 240, glow = 0.6, ripples = 3, locked, hero, children }: Props) {
   const g = Math.max(0, Math.min(1, glow));
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
@@ -34,9 +35,24 @@ export function Stone({ size = 240, glow = 0.6, ripples = 3, locked, children }:
             <Stop offset="0" stopColor={night.white} stopOpacity={0.9} />
             <Stop offset="1" stopColor={night.white} stopOpacity={0} />
           </RadialGradient>
+          {hero ? (
+            <>
+              <RadialGradient id={`aura${id}`} cx="50%" cy="50%" r="50%">
+                <Stop offset="0" stopColor={night.stoneMid} stopOpacity={0.75 * g} />
+                <Stop offset="0.6" stopColor={night.stoneMid} stopOpacity={0.4 * g} />
+                <Stop offset="1" stopColor={night.stoneMid} stopOpacity={0} />
+              </RadialGradient>
+              <LinearGradient id={`rim${id}`} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={night.white} stopOpacity={0.95} />
+                <Stop offset="0.45" stopColor={night.white} stopOpacity={0.1} />
+                <Stop offset="1" stopColor={night.stoneTop} stopOpacity={0.45} />
+              </LinearGradient>
+            </>
+          ) : null}
         </Defs>
         <Ellipse cx="100" cy="104" rx="100" ry="96" fill={`url(#halo${id})`} />
-        <G opacity={0.55}>
+        {hero ? <Ellipse cx="100" cy="98" rx="92" ry="88" fill={`url(#aura${id})`} /> : null}
+        <G opacity={hero ? 1 : 0.55}>
           {Array.from({ length: ripples }, (_, i) => (
             <Ellipse
               key={i}
@@ -54,6 +70,7 @@ export function Stone({ size = 240, glow = 0.6, ripples = 3, locked, children }:
         <Ellipse cx="100" cy="150" rx="54" ry="9" fill={night.stoneShadow} />
         <Path d={STONE} fill={`url(#body${id})`} />
         <Path d={STONE} fill={`url(#shine${id})`} />
+        {hero ? <Path d={STONE} fill="none" stroke={`url(#rim${id})`} strokeWidth={1.4} /> : null}
         {locked ? (
           <G>
             <Path d="M88 98v-8a12 12 0 0 1 24 0v8" fill="none" stroke={night.bg} strokeWidth={5} strokeLinecap="round" />

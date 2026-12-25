@@ -48,3 +48,5 @@ credentials/
 safe-area-audit/
 
 /targets/
+
+dist-*/
