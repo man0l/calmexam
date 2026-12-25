@@ -29,6 +29,7 @@ export const APP_DEMO_IDS = [
   'unlock',
   'unlock-wrong',
   'unlock-result',
+  'unlock-steady',
   'emergency',
   'lock-paused',
   'lock-plan',

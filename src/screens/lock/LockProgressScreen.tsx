@@ -49,7 +49,7 @@ export function LockProgressScreen() {
     <NightShell edges={['top']} glow="top">
       <NightHeading title={heading.title} subtitle={heading.subtitle} />
 
-      <LiftedCard style={styles.hero}>
+      <LiftedCard testID="weak-topics" style={styles.hero}>
         {weak.map((t, i) => (
           <WeakRow key={t.id} topic={t} index={i} stat={stats[t.id]} />
         ))}

@@ -19,8 +19,8 @@ export const slides = [
   },
   {
     id: '04-different',
-    headline: 'No Ignore button.\n*Just a question.*',
-    sub: '',
+    headline: 'Limits take one tap.\n*This takes a question.*',
+    sub: 'A Screen Time limit is easy to skip',
     footer: '',
   },
   {

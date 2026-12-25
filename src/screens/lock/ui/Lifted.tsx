@@ -3,8 +3,12 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Txt } from '../../../components/Txt';
 import { colors, layout, night, radii, spacing } from '../../../theme';
 
-export function LiftedCard({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+export function LiftedCard({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
+  return (
+    <View testID={testID} style={[styles.card, style]}>
+      {children}
+    </View>
+  );
 }
 
 export interface StatItem {

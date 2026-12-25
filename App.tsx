@@ -65,6 +65,7 @@ const DEMO_UNLOCK: Partial<Record<DemoId, ChallengeDemo>> = {
   unlock: 'question',
   'unlock-wrong': 'wrong',
   'unlock-result': 'result',
+  'unlock-steady': 'steady',
   emergency: 'emergency',
 };
 

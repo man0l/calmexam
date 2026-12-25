@@ -45,7 +45,7 @@ export function NightPaceRing({ seconds, pace = PACE_SECONDS, size = 64, stroke 
 export function NightPrompt({ problem }: { problem: Problem }) {
   const topic = getTopic(problem.topicId);
   return (
-    <View style={styles.prompt}>
+    <View testID="problem-card" style={styles.prompt}>
       <View style={styles.topic}>
         <TopicArt topicId={problem.topicId} size={40} />
         <Txt variant="h3" color="inkMuted" style={styles.flex}>
@@ -119,7 +119,7 @@ export function NightChoice({ letter, label, state, onPress, testID }: { letter:
 
 export function NightSolution({ problem }: { problem: Problem }) {
   return (
-    <NightCard style={styles.solution}>
+    <NightCard testID="solution-card" style={styles.solution}>
       <View style={styles.answer}>
         <View style={styles.flex}>
           <Txt variant="captionStrong" style={{ color: colors.mint }}>

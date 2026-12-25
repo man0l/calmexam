@@ -145,8 +145,12 @@ export function NightButton({
   );
 }
 
-export function NightCard({ children, style, glow }: { children: ReactNode; style?: StyleProp<ViewStyle>; glow?: boolean }) {
-  return <View style={[styles.card, glow && styles.cardGlow, style]}>{children}</View>;
+export function NightCard({ children, style, glow, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; glow?: boolean; testID?: string }) {
+  return (
+    <View testID={testID} style={[styles.card, glow && styles.cardGlow, style]}>
+      {children}
+    </View>
+  );
 }
 
 export function NightOption({

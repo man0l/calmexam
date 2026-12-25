@@ -24,7 +24,7 @@ import { NightButton, NightCard, NightShell, NightTop } from './ui/Night';
 import { NightChoice, NightPaceRing, NightPrompt, NightSolution } from './ui/Question';
 import { Stone } from './ui/Stone';
 
-export type ChallengeDemo = 'question' | 'wrong' | 'result' | 'emergency';
+export type ChallengeDemo = 'question' | 'wrong' | 'result' | 'steady' | 'emergency';
 
 interface Props {
   app: string;
@@ -46,6 +46,7 @@ interface Props {
 type Phase = 'question' | 'result' | 'emergency';
 
 const DEMO_SECONDS = 41;
+const STEADY_OVER = 7;
 const STONE_MAX = 400;
 const STONE_ROOMY = 320;
 
@@ -66,18 +67,20 @@ export function UnlockChallenge({
   onDone,
 }: Props) {
   const [pack] = useState(() => buildUnlockPack(exam, weak, count, seed));
+  const demoResult = demo === 'result' || demo === 'steady';
+  const demoSeconds = demo === 'steady' ? PACE_SECONDS + STEADY_OVER : DEMO_SECONDS;
   const [slot, setSlot] = useState(0);
   const [problem, setProblem] = useState<Problem>(pack[0]);
   const [attempt, setAttempt] = useState(0);
   const [chosen, setChosen] = useState<number | null>(() =>
     demo === 'wrong' ? (pack[0].answerIndex + 1) % pack[0].choices.length : null,
   );
-  const [results, setResults] = useState<boolean[]>(() => (demo === 'result' ? pack.map(() => true) : []));
-  const [elapsed, setElapsed] = useState(demo ? DEMO_SECONDS : 0);
-  const [used, setUsed] = useState(demo === 'result' ? DEMO_SECONDS * count : 0);
-  const [phase, setPhase] = useState<Phase>(demo === 'result' ? 'result' : demo === 'emergency' ? 'emergency' : 'question');
+  const [results, setResults] = useState<boolean[]>(() => (demoResult ? pack.map(() => true) : []));
+  const [elapsed, setElapsed] = useState(demo ? demoSeconds : 0);
+  const [used, setUsed] = useState(demoResult ? demoSeconds * count : 0);
+  const [phase, setPhase] = useState<Phase>(demoResult ? 'result' : demo === 'emergency' ? 'emergency' : 'question');
   const [earned, setEarned] = useState<Earned | null>(() =>
-    demo === 'result' ? minutesEarned({ correct: count, total: count, secondsUsed: DEMO_SECONDS * count, baseMinutes }) : null,
+    demoResult ? minutesEarned({ correct: count, total: count, secondsUsed: demoSeconds * count, baseMinutes }) : null,
   );
   const [optionsTop, setOptionsTop] = useState(0);
   const { width, height } = useWindowDimensions();
@@ -189,7 +192,7 @@ export function UnlockChallenge({
         contentStyle={styles.centerContent}
       >
         <View style={styles.result}>
-          <View style={styles.stone}>
+          <View testID="unlock-stone" style={styles.stone}>
             <Stone size={stoneSize} glow={1} ripples={3} hero>
               <Txt align="center" style={[stoneSize < STONE_ROOMY ? nightType.big : nightType.hero, { color: colors.lagoonEdge }]}>
                 {String(earned.total)}
@@ -205,7 +208,7 @@ export function UnlockChallenge({
           <Txt variant="body" align="center" style={{ color: night.muted }}>
             {preview ? 'This is exactly what happens when you open a locked app.' : 'It locks again on its own.\nNo need to watch the clock.'}
           </Txt>
-          <NightCard style={styles.stats}>
+          <NightCard testID="unlock-stats" style={styles.stats}>
             <View style={styles.statRow}>
               <Stat label="Unlock" value={`${earned.base} min`} />
               <View style={styles.divider} />
