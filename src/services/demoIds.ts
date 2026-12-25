@@ -1,3 +1,5 @@
+import { appTiles } from '../theme';
+
 export const ONBOARDING_DEMO_IDS = [
   'onboarding',
   'exam',
@@ -34,14 +36,18 @@ export const APP_DEMO_IDS = [
 
 export type DemoId = (typeof ONBOARDING_DEMO_IDS)[number] | (typeof APP_DEMO_IDS)[number];
 
+export const DEFAULT_DEMO_APP = 'Instagram';
+
 export interface DemoConfig {
   id: DemoId;
+  app: string;
   onboarding: boolean;
 }
 
-export function parseDemo(value: string | null): DemoConfig | null {
+export function parseDemo(value: string | null, requestedApp: string | null = null): DemoConfig | null {
   if (!value) return null;
-  if ((ONBOARDING_DEMO_IDS as readonly string[]).includes(value)) return { id: value as DemoId, onboarding: true };
-  if ((APP_DEMO_IDS as readonly string[]).includes(value)) return { id: value as DemoId, onboarding: false };
+  const app = requestedApp && Object.keys(appTiles).includes(requestedApp) ? requestedApp : DEFAULT_DEMO_APP;
+  if ((ONBOARDING_DEMO_IDS as readonly string[]).includes(value)) return { id: value as DemoId, app, onboarding: true };
+  if ((APP_DEMO_IDS as readonly string[]).includes(value)) return { id: value as DemoId, app, onboarding: false };
   return null;
 }

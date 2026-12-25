@@ -5,6 +5,7 @@ import { PracticeScreen } from '../screens/PracticeScreen';
 import { ProgressScreen } from '../screens/ProgressScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { LockHomeScreen } from '../screens/lock/LockHomeScreen';
+import { LockProgressScreen } from '../screens/lock/LockProgressScreen';
 import { TodayScreen } from '../screens/TodayScreen';
 import { isLock } from '../services/variant';
 import { colors, night, typography } from '../theme';
@@ -46,7 +47,7 @@ export function TabNavigator({ initialTab }: { initialTab?: keyof TabParamList }
     >
       <Tab.Screen name="Today" component={isLock ? LockHomeScreen : TodayScreen} />
       <Tab.Screen name="Practice" component={PracticeScreen} />
-      <Tab.Screen name="Progress" component={ProgressScreen} />
+      <Tab.Screen name="Progress" component={isLock ? LockProgressScreen : ProgressScreen} />
       <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>
   );

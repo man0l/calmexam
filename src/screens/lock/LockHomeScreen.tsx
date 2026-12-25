@@ -12,9 +12,13 @@ import { useUnlock } from '../../store/UnlockContext';
 import { colors, night, nightType, radii, spacing } from '../../theme';
 import { AppMark, LockedApps } from './ui/LockedApps';
 import { NightButton, NightCard, NightShell } from './ui/Night';
+import { LiftedCard, StatPanel } from './ui/Lifted';
 import { Stone } from './ui/Stone';
 
 const DAILY_GLOW_TARGET = 10;
+const STONE_SIZE = 216;
+const LARGE_TILE = 72;
+const LARGE_TILE_LIMIT = 3;
 
 function minutesLeft(until: number | null): number {
   return until ? Math.max(1, Math.ceil((until - Date.now()) / 60000)) : 0;
@@ -33,18 +37,19 @@ export function LockHomeScreen() {
         <Txt variant="captionStrong" style={{ color: night.faint }}>
           {formatLong(todayKey()).toUpperCase()}
         </Txt>
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('LockRules')} hitSlop={8} style={styles.round}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Unlock rules" onPress={() => navigation.navigate('LockRules')} hitSlop={8} style={styles.round}>
           <Icon name="settings" color="lagoonMuted" size={20} />
         </Pressable>
       </View>
 
       <View style={styles.hero}>
-        <Stone size={210} glow={0.25 + Math.min(1, questionsToday / DAILY_GLOW_TARGET) * 0.75} locked={!isUnlocked} />
-        <Txt align="center" style={[nightType.big, { color: night.white }]}>
-          {String(questionsToday)}
+        <Stone size={STONE_SIZE} glow={0.25 + Math.min(1, questionsToday / DAILY_GLOW_TARGET) * 0.75} locked={!isUnlocked} />
+        <Txt variant="title" align="center" style={[styles.headline, { color: night.white }]}>
+          <Txt style={[nightType.big, { color: colors.mint }]}>{String(questionsToday)}</Txt>
+          {questionsToday === 1 ? ' SAT question' : ' SAT questions'}
         </Txt>
         <Txt variant="body" align="center" style={{ color: night.muted }}>
-          {questionsToday === 1 ? 'SAT question instead of scrolling today' : 'SAT questions instead of scrolling today'}
+          instead of scrolling today
         </Txt>
       </View>
 
@@ -64,30 +69,33 @@ export function LockHomeScreen() {
           <NightButton testID="relock" variant="quiet" label="Lock it now" onPress={relock} />
         </NightCard>
       ) : (
-        <NightCard style={styles.card}>
+        <LiftedCard style={styles.card}>
           <View style={styles.cardHead}>
-            <Txt variant="h3" style={{ color: night.white }}>
+            <Txt variant="h2" style={{ color: night.white }}>
               {lockedApps === 1 ? '1 app is resting' : `${lockedApps} apps are resting`}
             </Txt>
             <Txt variant="label" style={{ color: colors.mint }} onPress={() => navigation.navigate('LockRules')}>
               Edit
             </Txt>
           </View>
-          <LockedApps names={state.blockedApps} />
+          <LockedApps names={state.blockedApps} size={state.blockedApps.length <= LARGE_TILE_LIMIT ? LARGE_TILE : undefined} />
           <NightButton
             testID="try-unlock"
             label={`Unlock ${appName} · ${minutes} min`}
             onPress={() => navigation.navigate('Unlock', { app: appName, seed: randomSeed() })}
           />
           {!subscribed ? <NightButton testID="home-pro" variant="link" label="Lock more apps with Pro" onPress={() => openPaywall('lock_home')} /> : null}
-        </NightCard>
+        </LiftedCard>
       )}
 
-      <View style={styles.stats}>
-        <Stat value={unlocksToday} label={unlocksToday === 1 ? 'unlock' : 'unlocks'} />
-        <Stat value={minutesToday} label="min earned" />
-        <Stat value={state.totalQuestions} label="all-time" accent />
-      </View>
+      <StatPanel
+        style={styles.stats}
+        items={[
+          { value: String(unlocksToday), label: unlocksToday === 1 ? 'unlock' : 'unlocks' },
+          { value: String(minutesToday), label: 'min earned' },
+          { value: String(state.totalQuestions), label: 'all-time', accent: true },
+        ]}
+      />
 
       {state.studyPlan === 'offer' ? (
         <NightCard style={styles.card}>
@@ -163,19 +171,6 @@ function StudyPlanCard() {
   );
 }
 
-function Stat({ value, label, accent }: { value: number; label: string; accent?: boolean }) {
-  return (
-    <View style={styles.stat}>
-      <Txt variant="h2" style={{ color: accent ? colors.mint : night.white, fontVariant: ['tabular-nums'] }}>
-        {String(value)}
-      </Txt>
-      <Txt variant="caption" style={{ color: night.faint }}>
-        {label}
-      </Txt>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -187,20 +182,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  hero: { alignItems: 'center', marginTop: -spacing.md, marginBottom: spacing.xl },
+  hero: { alignItems: 'center', marginTop: -spacing.xxl, marginBottom: spacing.xl },
+  headline: { marginTop: -spacing.lg, marginBottom: -spacing.sm, lineHeight: nightType.big.lineHeight },
   card: { gap: spacing.lg, marginBottom: spacing.md },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-  stat: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-    borderRadius: radii.option,
-    backgroundColor: night.raised,
-    borderWidth: 1,
-    borderColor: night.line,
-  },
+  stats: { marginBottom: spacing.md },
   planActions: { gap: spacing.xs },
   rule: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
   note: { marginTop: spacing.md },
