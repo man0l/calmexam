@@ -6,7 +6,7 @@ export type { DemoConfig, DemoId } from './demoIds';
 export function readDemoConfig(): DemoConfig | null {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
-  return parseDemo(params.get('demo'), params.get('app'));
+  return parseDemo(params.get('demo'), params.get('app'), params.get('seed'));
 }
 
 // ?insets=top,right,bottom,left fakes device safe-area insets so the safe-area

@@ -27,7 +27,7 @@ export function buildUnlockPack(exam: ExamId, weak: Topic[], count: number, seed
   };
   const out: Problem[] = [];
   for (let i = 0; out.length < count && i < count * 8; i++) {
-    const topic = weak.length > 0 && i % 3 < 2 ? weak[(i + seed) % weak.length] : rng.pick(all);
+    const topic = weak.length > 0 && (i + seed) % 3 < 2 ? weak[Math.floor((i + seed) / 3) % weak.length] : rng.pick(all);
     const pool = easy(topic.id);
     if (!pool.length) continue;
     const p = generate(rng.pick(pool).id, seed + i * 97);

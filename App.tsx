@@ -71,7 +71,7 @@ const DEMO_UNLOCK: Partial<Record<DemoId, ChallengeDemo>> = {
 
 function demoUnlock(demo: DemoConfig | null): RootStackParamList['Unlock'] {
   const state = demo ? DEMO_UNLOCK[demo.id] : undefined;
-  return demo && state ? { app: demo.app, seed: DEMO_SEED, demo: state } : undefined;
+  return demo && state ? { app: demo.app, seed: demo.seed ?? DEMO_SEED, demo: state } : undefined;
 }
 
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
