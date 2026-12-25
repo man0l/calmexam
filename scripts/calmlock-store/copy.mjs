@@ -19,8 +19,8 @@ export const slides = [
   },
   {
     id: '04-different',
-    headline: 'Limits take one tap.\n*This takes a question.*',
-    sub: 'A Screen Time limit is easy to skip',
+    headline: 'Limits are easy to skip.\n*This takes a question.*',
+    sub: 'One SAT Math question opens the app',
     footer: '',
   },
   {
@@ -45,7 +45,7 @@ export const slides = [
     id: '08-trust',
     headline: '*Private*\nby design.',
     sub: 'Apple Screen Time hides your apps from us',
-    footer: 'No account · No ads',
+    footer: '',
   },
 ];
 
