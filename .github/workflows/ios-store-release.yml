@@ -12,6 +12,11 @@ on:
         required: true
         default: false
         type: boolean
+      submit_only:
+        description: Skip metadata, screenshots and build, and only submit the prepared version
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   release:
@@ -30,4 +35,5 @@ jobs:
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
           SUBMIT: ${{ inputs.submit }}
+          SUBMIT_ONLY: ${{ inputs.submit_only }}
         run: node scripts/asc-release.mjs

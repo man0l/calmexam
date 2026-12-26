@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 const BUNDLE_ID = process.env.BUNDLE_ID ?? 'com.balkanbit.calmexam';
 const VERSION = process.env.VERSION ?? JSON.parse(await readFile('app.json', 'utf8')).expo.version;
 const SUBMIT = process.env.SUBMIT === 'true';
+const SUBMIT_ONLY = process.env.SUBMIT_ONLY === 'true';
 const META = JSON.parse(await readFile(resolve('store/ios/metadata.json'), 'utf8'));
 const REVIEW_NOTES = (await readFile(resolve('store/ios/review-notes.txt'), 'utf8')).trim();
 const SHOTS = resolve('store/ios/screenshots');
@@ -197,6 +198,7 @@ async function submit(appId, versionId) {
     data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: appId } } } },
   })).data;
   const items = await asc('GET', `/v1/reviewSubmissions/${sub.id}/items`);
+  console.log(`submission ${sub.id} (${sub.attributes?.state}), items: ${items.data.map((x) => x.attributes.state).join(', ') || 'none'}`);
   if (!items.data.length) {
     await asc('POST', '/v1/reviewSubmissionItems', {
       data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: versionId } } } },
@@ -207,7 +209,7 @@ async function submit(appId, versionId) {
       await asc('PATCH', `/v1/reviewSubmissions/${sub.id}`, { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } });
       break;
     } catch (e) {
-      if (i >= 20 || !String(e.message).includes('not ready to be submitted yet')) throw e;
+      if (i >= 80 || !String(e.message).includes('not ready to be submitted yet')) throw e;
       console.log('version not ready to be submitted yet, retrying in 30s');
       await sleep(30000);
     }
@@ -220,10 +222,14 @@ const appId = apps.data[0]?.id;
 if (!appId) throw new Error(`no app for ${BUNDLE_ID}`);
 const version = await editableVersion(appId);
 console.log(`version ${VERSION}: ${version.id} (${version.attributes.appStoreState})`);
-await appInfoText(appId);
-const locIds = await versionText(version.id);
-await screenshots(locIds);
-await reviewNotes(version.id);
-await attachBuild(appId, version.id);
-if (SUBMIT) await submit(appId, version.id);
-else console.log('SUBMIT is not true: version prepared, not submitted');
+if (SUBMIT_ONLY) {
+  await submit(appId, version.id);
+} else {
+  await appInfoText(appId);
+  const locIds = await versionText(version.id);
+  await screenshots(locIds);
+  await reviewNotes(version.id);
+  await attachBuild(appId, version.id);
+  if (SUBMIT) await submit(appId, version.id);
+  else console.log('SUBMIT is not true: version prepared, not submitted');
+}
