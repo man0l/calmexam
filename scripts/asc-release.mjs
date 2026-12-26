@@ -202,7 +202,16 @@ async function submit(appId, versionId) {
       data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: versionId } } } },
     });
   }
-  await asc('PATCH', `/v1/reviewSubmissions/${sub.id}`, { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } });
+  for (let i = 0; ; i++) {
+    try {
+      await asc('PATCH', `/v1/reviewSubmissions/${sub.id}`, { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } });
+      break;
+    } catch (e) {
+      if (i >= 20 || !String(e.message).includes('not ready to be submitted yet')) throw e;
+      console.log('version not ready to be submitted yet, retrying in 30s');
+      await sleep(30000);
+    }
+  }
   console.log(`submitted ${VERSION} for App Review (submission ${sub.id})`);
 }
 
