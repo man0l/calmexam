@@ -222,7 +222,15 @@ const appId = apps.data[0]?.id;
 if (!appId) throw new Error(`no app for ${BUNDLE_ID}`);
 const version = await editableVersion(appId);
 console.log(`version ${VERSION}: ${version.id} (${version.attributes.appStoreState})`);
-if (SUBMIT_ONLY) {
+if (process.env.STATUS_ONLY === 'true') {
+  const subs = await asc('GET', `/v1/reviewSubmissions?filter[app]=${appId}&filter[platform]=IOS&limit=5`);
+  for (const x of subs.data) {
+    const items = await asc('GET', `/v1/reviewSubmissions/${x.id}/items`);
+    console.log(`submission ${x.id}: ${x.attributes.state}, submitted ${x.attributes.submittedDate}, items: ${items.data.map((i) => i.attributes.state).join(', ') || 'none'}`);
+  }
+  const build = await asc('GET', `/v1/appStoreVersions/${version.id}/build`);
+  console.log(`attached build: ${build.data?.attributes?.version}`);
+} else if (SUBMIT_ONLY) {
   await submit(appId, version.id);
 } else {
   await appInfoText(appId);
