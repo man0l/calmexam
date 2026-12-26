@@ -196,6 +196,10 @@ jobs:
             echo "::error::CalmExam links Screen Time frameworks. Keep expo-app-blocker and locked-apps out of the CalmExam iOS build."
             FAILED=1
           fi
+          if grep -aqE 'Screen Time|FamilyControls|FamilyActivity|AppBlocker|ManagedSettings|DeviceActivity' "$APP/main.jsbundle"; then
+            echo "::error::CalmExam's JS bundle contains CalmLock's Screen Time screens. Check the resolver in metro.config.js."
+            FAILED=1
+          fi
           if ls "$APP"/PlugIns/*.appex >/dev/null 2>&1; then
             echo "::error::CalmExam ships app extensions: $(ls "$APP"/PlugIns)"
             FAILED=1

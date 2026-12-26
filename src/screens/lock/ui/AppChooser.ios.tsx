@@ -2,7 +2,7 @@ import type { FamilyActivityPickerSelectionEvent } from 'expo-app-blocker';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Txt } from '../../../components/Txt';
-import { canBlock, hasScreenTime, requestScreenTime, saveLockedApps } from '../../../services/blocker';
+import { canBlock, hasBlockAccess, requestBlockAccess, saveLockedApps } from '../../../services/blocker';
 import { overFreeLimit } from '../../../services/unlock';
 import { useUnlock } from '../../../store/UnlockContext';
 import { night, radii, spacing } from '../../../theme';
@@ -20,7 +20,7 @@ export function AppChooser({ max, onChoice }: AppChooserProps) {
   const [initialCount] = useState(state.lockedCount);
 
   useEffect(() => {
-    hasScreenTime().then(setAllowed);
+    hasBlockAccess().then(setAllowed);
   }, []);
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export function AppChooser({ max, onChoice }: AppChooserProps) {
         <Txt variant="small" style={{ color: night.muted }}>
           Screen Time isn’t connected yet, so Apple can’t show your apps.
         </Txt>
-        <NightButton testID="apps-connect" variant="quiet" label="Connect Screen Time" onPress={() => requestScreenTime().then(setAllowed)} />
+        <NightButton testID="apps-connect" variant="quiet" label="Connect Screen Time" onPress={() => requestBlockAccess().then(setAllowed)} />
       </NightCard>
     );
   }

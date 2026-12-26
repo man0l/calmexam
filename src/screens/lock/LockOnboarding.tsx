@@ -3,7 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from '../../components/Icon';
 import { Txt } from '../../components/Txt';
 import { useWeakTopics } from '../../hooks/useWeakTopics';
-import { canBlock, requestScreenTime } from '../../services/blocker';
+import { canBlock, requestBlockAccess } from '../../services/blocker';
 import { requestNotifications } from '../../services/notify';
 import { randomSeed } from '../../services/practice';
 import { unlockMinutesFor } from '../../services/unlock';
@@ -90,7 +90,7 @@ export function LockOnboarding({ initialStep = 'welcome', seed: fixedSeed, onCom
   const connect = () => {
     if (!canBlock) return go('apps');
     native(async () => {
-      await requestScreenTime();
+      await requestBlockAccess();
       await requestNotifications();
       go('apps');
     });

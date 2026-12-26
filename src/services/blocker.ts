@@ -2,11 +2,11 @@ import type { LockedItem } from './blockerCommon';
 
 export const canBlock = false;
 
-export async function requestScreenTime(): Promise<boolean> {
+export async function requestBlockAccess(): Promise<boolean> {
   return false;
 }
 
-export async function hasScreenTime(): Promise<boolean> {
+export async function hasBlockAccess(): Promise<boolean> {
   return false;
 }
 

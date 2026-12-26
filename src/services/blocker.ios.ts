@@ -5,7 +5,7 @@ const native = isLock ? (require('expo-app-blocker') as typeof import('expo-app-
 
 export const canBlock = native !== null;
 
-export async function requestScreenTime(): Promise<boolean> {
+export async function requestBlockAccess(): Promise<boolean> {
   if (!native) return false;
   try {
     return (await native.requestPermissions()).allGranted;
@@ -14,7 +14,7 @@ export async function requestScreenTime(): Promise<boolean> {
   }
 }
 
-export async function hasScreenTime(): Promise<boolean> {
+export async function hasBlockAccess(): Promise<boolean> {
   if (!native) return false;
   try {
     return (await native.getPermissionStatus()).allGranted;
